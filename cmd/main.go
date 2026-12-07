@@ -57,10 +57,7 @@ func main() {
 		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
 	})
 
-	userRepository := user.NewRepository(db)
-	userService := user.NewService(userRepository)
-	userHandler := user.NewHandler(userService)
-	e.POST("/user", userHandler.CreateUser)
+	user.RegisterUserRoutes(e, db)
 
 	if err := e.Start(":8080"); err != nil {
 		e.Logger.Error("failed to start server", "erro r", err)
