@@ -18,12 +18,12 @@ func NewHandler(service *service) *handler {
 	}
 }
 
-func (h *handler) CreateUser(c echo.Context) error {
+func (h *handler) CreateUser(c *echo.Context) error {
 
 	var req dto.CreateUserRequest
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:   http.StatusBadRequest,
+			Code:    http.StatusBadRequest,
 			Message: "Invalid request",
 			Details: err.Error(),
 		})
@@ -31,10 +31,21 @@ func (h *handler) CreateUser(c echo.Context) error {
 
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:   http.StatusBadRequest,
+			Code:    http.StatusBadRequest,
 			Message: "Validation failed",
 			Details: err.Error(),
 		})
 	}
+
+	response, err := h.service.CreateUser(req)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+			Code:    http.StatusInternalServerError,
+			Message: "Failed to create user",
+			Details: err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusCreated, response)
 
 }
