@@ -11,4 +11,24 @@ func NewService(repo Repository) *service {
 }
 
 
-func (s *service) CreateUser (req dto.)
+func (s *service) CreateUser (req dto.CreateUserRequest) (*dto.Response, error) {
+
+	user := User{
+		Name:     req.Name,
+		Email:    req.Email,
+		Phone:    req.Phone,
+		Password: req.Password,
+	}
+	_,err := s.repo.CreateUser(&user)
+	if err != nil {
+		return nil, err
+	}
+	
+	response := &dto.Response{
+		ID:    user.ID,
+		Name:  user.Name,
+		Email: user.Email,
+		Phone: user.Phone,
+	}
+	return response, nil
+}
