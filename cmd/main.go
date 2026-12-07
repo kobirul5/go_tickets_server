@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"gotickets/internal/user"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
@@ -56,29 +57,10 @@ func main() {
 		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
 	})
 
-	e.POST("/user", func(c *echo.Context) error {
-
-		newUser := new(User)
-
-		// binding the user
-		if err := c.Bind(newUser); err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		// validating
-		if err := c.Validate(newUser); err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		// save to database
-		result := db.Create(newUser)
-		if result.Error != nil {
-			return c.JSON(http.StatusInternalServerError, map[string]any{"error": result.Error.Error()})
-		}
-
-		return c.JSON(http.StatusOK, newUser)
-
-	})
+	userRepository := user.NewRepository(db)
+	userService := user.NewService(userRepository)
+	userHandler := user.NewHandler(userService)
+	e.POST("/user", userHandler.CreateUser)
 
 	if err := e.Start(":8080"); err != nil {
 		e.Logger.Error("failed to start server", "erro r", err)
