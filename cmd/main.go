@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"gotickets/internal/config"
 	"gotickets/internal/user"
 	"net/http"
 
@@ -34,8 +35,9 @@ func (cv *CustomValidator) Validate(i any) error {
 
 func main() {
 
-	dsn := "host=localhost user=postgres password=postgres dbname=gotickets port=5432 sslmode=disable TimeZone=Asia/Shanghai"
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	config := config.LoadEnv()
+	
+	db, err := gorm.Open(postgres.Open(config.Dsn), &gorm.Config{
 		TranslateError: true, // only development environment
 	})
 
