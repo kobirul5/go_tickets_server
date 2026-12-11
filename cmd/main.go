@@ -1,67 +1,18 @@
 package main
 
 import (
-	"fmt"
 	"gotickets/internal/config"
-	"gotickets/internal/user"
-	"net/http"
-
-	"github.com/go-playground/validator/v10"
-	"github.com/labstack/echo/v5"
-	"github.com/labstack/echo/v5/middleware"
-	"gorm.io/gorm"
+	"gotickets/internal/server"
 )
 
-type User struct {
-	gorm.Model
-	Name     string `json:"name" validate:"required" gorm:"type:varchar(100);not null"`
-	Email    string `json:"email" validate:"required,email" gorm:"type:varchar(300);not null;uniqueIndex"`
-	Phone    string `json:"phone" validate:"required,min=11" gorm:"type:varchar(11);not null;uniqueIndex"`
-	Password string `json:"password" validate:"required,min=8" gorm:""`
-}
-
-type CustomValidator struct {
-	validator *validator.Validate
-}
-
-func (cv *CustomValidator) Validate(i any) error {
-	if err := cv.validator.Struct(i); err != nil {
-		// Optionally return the error to let each route control the status code.
-		return echo.ErrBadRequest.Wrap(err)
-	}
-	return nil
-}
-
 func main() {
+	// load environment variables
+	cfg := config.LoadEnv()
 
-	config := config.LoadEnv()
-	
-	db := config.ConnectDatabase(config)
+	// connect to the database
+	db := config.ConnectDatabase(cfg)
 
-	db.AutoMigrate(&User{})
+	// start the server
+	server.StartServer(db, cfg)
 
-	e := echo.New()
-	e.Validator = &CustomValidator{validator: validator.New()}
-
-	e.Use(middleware.RequestLogger())
-	e.Use(middleware.Recover())
-
-	e.GET("/", func(c *echo.Context) error {
-		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
-	})
-
-	user.RegisterUserRoutes(e, db)
-
-	port := fmt.Sprintf(":%s", config.Port)
-
-	if err := e.Start(port); err != nil {
-		e.Logger.Error("failed to start server", "erro r", err)
-	}
 }
-
-// example body to be sent
-// {
-//     "name": "John Doe",
-//     "email": "[EMAIL_ADDRESS]",
-//     "phone": "1234567890"
-// }
