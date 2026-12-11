@@ -9,7 +9,6 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
@@ -37,15 +36,7 @@ func main() {
 
 	config := config.LoadEnv()
 	
-	db, err := gorm.Open(postgres.Open(config.Dsn), &gorm.Config{
-		TranslateError: true, // only development environment
-	})
-
-	if err != nil {
-		panic("failed to connect database")
-	} else {
-		fmt.Println("Connected to database......")
-	}
+	db := config.ConnectDatabase(config)
 
 	db.AutoMigrate(&User{})
 
@@ -61,7 +52,9 @@ func main() {
 
 	user.RegisterUserRoutes(e, db)
 
-	if err := e.Start(":8080"); err != nil {
+	port := fmt.Sprintf(":%s", config.Port)
+
+	if err := e.Start(port); err != nil {
 		e.Logger.Error("failed to start server", "erro r", err)
 	}
 }
