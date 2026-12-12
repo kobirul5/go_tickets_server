@@ -19,7 +19,16 @@ func (s *service) CreateUser (req dto.CreateUserRequest) (*dto.Response, error) 
 		Phone:    req.Phone,
 		Password: req.Password,
 	}
-	_,err := s.repo.CreateUser(&user)
+
+	var err error
+
+	// hash the password before saving to the database
+	err = user.hasPassword(req.Password)
+	if err != nil {
+		return nil, err
+	}
+
+	_,err = s.repo.CreateUser(&user)
 	if err != nil {
 		return nil, err
 	}

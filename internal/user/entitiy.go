@@ -1,6 +1,10 @@
 package user
 
-import "gorm.io/gorm"
+import (
+	"golang.org/x/crypto/bcrypt"
+
+	"gorm.io/gorm"
+)
 
 type User struct {
 	gorm.Model
@@ -10,9 +14,16 @@ type User struct {
 	Password string `json:"password" gorm:"type:varchar(255);not null"`
 }
 
-
 // has password method to check if the password is correct
-func (u *User) HasPassword(password string) bool {
-	// Implementation for password checking
-	return false
+func (u *User) hasPassword(password string) error {
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
+	if err != nil {
+		return err
+	}
+
+	u.Password = string(hash)
+	return nil
+
 }
