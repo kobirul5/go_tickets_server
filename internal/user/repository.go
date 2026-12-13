@@ -4,6 +4,7 @@ import "gorm.io/gorm"
 
 type Repository interface {
 	CreateUser(user *User) (*User, error)
+	GetUserByID(id uint) (*User, error)
 }
 
 type repository struct {
@@ -19,4 +20,12 @@ func (r *repository) CreateUser(user *User) (*User, error) {
 		return nil, err
 	}
 	return user, nil
+}
+
+func (r *repository) GetUserByID(id uint) (*User, error) {
+	var user User
+	if err := r.db.First(&user, id).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
 }

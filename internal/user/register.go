@@ -14,5 +14,6 @@ func RegisterUserRoutes(e *echo.Echo, db *gorm.DB) {
 	api := e.Group("/api/v1")
 
 	api.POST("/user", userHandler.CreateUser)
+	api.GET("/user/:id", userHandler.GetUser)
 
 }
