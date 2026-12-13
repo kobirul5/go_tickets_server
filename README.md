@@ -1,0 +1,186 @@
+# Go Tickets Server
+
+A HTTP API server built with Go. It currently connects to a PostgreSQL database and provides APIs to create users and retrieve a user by ID.
+
+## Technologies
+
+- **Go** — application runtime
+- **Echo v5** — HTTP server and routing
+- **GORM** — PostgreSQL database access and schema migration
+- **go-playground/validator** — request validation
+- **bcrypt** — password hashing
+- **godotenv** — loading environment variables from a `.env` file
+
+## Folder structure
+
+```text
+.
+├── cmd/
+│   └── main.go
+├── internal/
+│   ├── config/
+│   │   ├── config.go
+│   │   └── db.go
+│   ├── httpresponse/
+│   │   └── error.go
+│   ├── server/
+│   │   └── http.go
+│   └── user/
+│       ├── dto/
+│       │   ├── request.go
+│       │   └── response.go
+│       ├── entitiy.go
+│       ├── handler.go
+│       ├── register.go
+│       ├── repository.go
+│       └── service.go
+├── .env
+├── .gitignore
+├── go.mod
+└── go.sum
+```
+
+## Folder and file responsibilities
+
+### `cmd/`
+
+- **`cmd/main.go`** — The application entry point. It loads the configuration, connects to the database, and starts the HTTP server.
+
+### `internal/config/`
+
+- **`internal/config/config.go`** — Loads `PORT` and `DSN` from the `.env` file and creates a `Config`. The application exits if the `.env` file cannot be loaded.
+- **`internal/config/db.go`** — Opens a database connection using GORM and the PostgreSQL driver.
+
+### `internal/server/`
+
+- **`internal/server/http.go`** — Creates and configures the Echo server, adds request logging and recovery middleware, sets up the validator, registers the root greeting route and user routes, and attempts to synchronize the `User` schema using GORM `AutoMigrate` before starting the server.
+
+### `internal/httpresponse/`
+
+- **`internal/httpresponse/error.go`** — Defines the common JSON shape for API errors: `code`, `message`, and optional `details`.
+
+### `internal/user/`
+
+This package contains the HTTP handlers, business logic, and database access for the user feature.
+
+- **`internal/user/entitiy.go`** — Defines the GORM `User` model and a method for hashing passwords with bcrypt. The model also includes GORM's ID, timestamp, and soft-delete fields.
+- **`internal/user/register.go`** — Wires together the repository, service, and handler, then registers user routes under `/api/v1`.
+- **`internal/user/handler.go`** — Receives HTTP requests, validates request bodies and path parameters, calls the service, and returns the appropriate HTTP status and JSON response.
+- **`internal/user/service.go`** — Contains the business logic for creating users and preparing user responses. It hashes the password before creating a user. The response DTO does not include the password.
+- **`internal/user/repository.go`** — Performs database operations through GORM: creating a user and looking one up by ID. The `Repository` interface keeps the service independent of the GORM implementation.
+- **`internal/user/dto/request.go`** — Defines the request fields and validation rules for creating a user.
+- **`internal/user/dto/response.go`** — Defines the user fields returned by the API.
+
+### Root files
+
+- **`go.mod`** — Defines the Go module and its direct and indirect dependencies.
+- **`go.sum`** — Stores checksums for dependency versions.
+- **`.env`** — A place for local configuration. It may contain a private DSN or credentials; do not commit it to version control.
+- **`.gitignore`** — Specifies file patterns that Git should ignore.
+
+## Request flow
+
+Requests to the user API generally follow this flow:
+
+```text
+HTTP request
+    → Echo route (`register.go`)
+    → Handler (`handler.go`)
+    → Service (`service.go`)
+    → Repository (`repository.go`)
+    → PostgreSQL via GORM
+```
+
+The service converts users retrieved from the database into response DTOs, so password hashes are not exposed in API responses.
+
+## Running the server
+
+### Requirements
+
+- Go — a release compatible with the version specified in `go.mod`
+- A running PostgreSQL server and a database
+
+### Environment configuration
+
+Create a `.env` file in the project root:
+
+```dotenv
+PORT=8080
+DSN=host=localhost user=postgres password=your_password dbname=gotickets port=5432 sslmode=disable
+```
+
+Update `DSN` to match your PostgreSQL connection. Do not commit real passwords or credentials to source control.
+
+### Start the server
+
+From the project root, run:
+
+```bash
+go run ./cmd
+```
+
+The server listens on the port specified by `PORT`. On startup, it connects to the database and runs the `User` schema migration.
+
+## API
+
+Base path: `/api/v1`
+
+### `POST /api/v1/user`
+
+Creates a new user.
+
+Request body:
+
+```json
+{
+  "name": "Amina",
+  "email": "amina@example.com",
+  "phone": "01712345678",
+  "password": "example-password"
+}
+```
+
+Validation rules:
+
+- `name` is required.
+- `email` is required and must be a valid email address.
+- `phone` is required and must be at least 11 characters long.
+- `password` is required and must be at least 8 characters long.
+
+On success, the API returns the user response with a `201 Created` status. The password is stored as a bcrypt hash and is not included in the response.
+
+### `GET /api/v1/user/:id`
+
+Retrieves a user by the `id` path parameter.
+
+Example:
+
+```bash
+curl http://localhost:8080/api/v1/user/1
+```
+
+Successful response (`200 OK`):
+
+```json
+{
+  "id": 1,
+  "name": "Amina",
+  "email": "amina@example.com",
+  "phone": "01712345678",
+  "created_at": "2026-12-13T10:00:00Z"
+}
+```
+
+An invalid or zero ID returns `400 Bad Request`. If no user exists for the ID, the API returns `404 Not Found`. Other database errors return `500 Internal Server Error`. Passwords and password hashes are not included in the response.
+
+### `GET /`
+
+Returns a greeting message with a `200 OK` status when the server is running.
+
+## Tests
+
+Run tests for all Go packages with:
+
+```bash
+go test ./...
+```
