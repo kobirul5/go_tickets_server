@@ -4,12 +4,18 @@ A HTTP API server built with Go. It currently connects to a PostgreSQL database 
 
 ## Technologies
 
-- **Go** — application runtime
-- **Echo v5** — HTTP server and routing
-- **GORM** — PostgreSQL database access and schema migration
-- **go-playground/validator** — request validation
-- **bcrypt** — password hashing
-- **godotenv** — loading environment variables from a `.env` file
+| Technology | Package / driver | How it is used in this project |
+|---|---|---|
+| **Go** | Go language and standard library | Implements the application, starts it from `cmd/main.go`, and provides standard HTTP status codes and other utilities. |
+| **Echo v5** | `github.com/labstack/echo/v5` | Runs the HTTP server, registers routes, binds JSON request bodies, validates requests through the configured validator, and writes JSON responses. |
+| **PostgreSQL** | PostgreSQL database | Stores user records persistently. The application connects using the `DSN` setting. |
+| **GORM** | `gorm.io/gorm` | Maps the `User` model to database records, creates and retrieves users, and runs the startup schema migration with `AutoMigrate`. |
+| **PostgreSQL driver** | `gorm.io/driver/postgres` | Allows GORM to communicate with PostgreSQL. |
+| **go-playground/validator** | `github.com/go-playground/validator/v10` | Checks request struct validation tags, such as required fields, email format, and minimum lengths. |
+| **bcrypt** | `golang.org/x/crypto/bcrypt` | Hashes user passwords before they are stored. API responses use a DTO that omits the password and its hash. |
+| **godotenv** | `github.com/joho/godotenv` | Loads local configuration values, including `PORT` and `DSN`, from the `.env` file. |
+
+These are the technologies currently wired into the codebase. For example, although this is a tickets server project, a ticket-management API is not implemented yet.
 
 ## Folder structure
 
