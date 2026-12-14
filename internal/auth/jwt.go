@@ -28,11 +28,11 @@ type jwtService struct {
 	tokenExpiry time.Duration
 }
 
-func NewJWTService(secretKey string, tokenExpiry time.Duration) JWTService {
+func NewJWTService(secretKey string) JWTService {
 
 	return &jwtService{
 		secretKey:   secretKey,
-		tokenExpiry: tokenExpiry,
+		tokenExpiry: defaultTokenExpiry,
 	}
 }
 

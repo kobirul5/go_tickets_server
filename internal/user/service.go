@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"gotickets/internal/auth"
 	"gotickets/internal/user/dto"
 	"time"
 
@@ -11,10 +12,11 @@ import (
 
 type service struct {
 	repo Repository
+	jwtService auth.JWTService
 }
 
-func NewService(repo Repository) *service {
-	return &service{repo: repo}
+func NewService(repo Repository, jwtService auth.JWTService) *service {
+	return &service{repo: repo, jwtService: jwtService}
 }
 
 func (s *service) CreateUser(req dto.CreateUserRequest) (*dto.Response, error) {
