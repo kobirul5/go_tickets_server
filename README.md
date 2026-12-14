@@ -155,6 +155,21 @@ Validation rules:
 
 On success, the API returns the user response with a `201 Created` status. The password is stored as a bcrypt hash and is not included in the response.
 
+### `POST /api/v1/auth/login`
+
+Authenticates a user by email and password.
+
+Request body:
+
+```json
+{
+  "email": "amina@example.com",
+  "password": "example-password"
+}
+```
+
+On success, the API returns the user response with a `200 OK` status. Invalid credentials return `401 Unauthorized`.
+
 ### `GET /api/v1/user/:id`
 
 Retrieves a user by the `id` path parameter.

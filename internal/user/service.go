@@ -1,8 +1,12 @@
 package user
 
 import (
+	"errors"
 	"gotickets/internal/user/dto"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 type service struct {
@@ -43,6 +47,27 @@ func (s *service) GetUser(id uint) (*dto.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	return toResponse(user), nil
+}
+
+var ErrInvalidCredentials = errors.New("invalid email or password")
+
+func (s *service) Login(req dto.LoginRequest) (*dto.Response, error) {
+	user, err := s.repo.GetUserByEmail(req.Email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrInvalidCredentials
+		}
+		return nil, err
+	}
+
+	if err := user.checkPassword(req.Password); err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, ErrInvalidCredentials
+		}
+		return nil, err
+	}
+
 	return toResponse(user), nil
 }
 

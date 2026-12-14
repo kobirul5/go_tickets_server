@@ -53,6 +53,42 @@ func (h *handler) CreateUser(c *echo.Context) error {
 
 }
 
+func (h *handler) Login(c *echo.Context) error {
+	var req dto.LoginRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid request",
+			Details: err.Error(),
+		})
+	}
+
+	if err := c.Validate(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Validation failed",
+			Details: err.Error(),
+		})
+	}
+
+	response, err := h.service.Login(req)
+	if err != nil {
+		if errors.Is(err, ErrInvalidCredentials) {
+			return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+				Code:    http.StatusUnauthorized,
+				Message: "Invalid email or password",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+			Code:    http.StatusInternalServerError,
+			Message: "Failed to login",
+			Details: err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
+
 func (h *handler) GetUser(c *echo.Context) error {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
