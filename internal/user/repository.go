@@ -6,6 +6,7 @@ type Repository interface {
 	CreateUser(user *User) (*User, error)
 	GetUserByID(id uint) (*User, error)
 	GetUserByEmail(email string) (*User, error)
+	GetUserByPhone(phone string) (*User, error)
 }
 
 type repository struct {
@@ -34,6 +35,14 @@ func (r *repository) GetUserByID(id uint) (*User, error) {
 func (r *repository) GetUserByEmail(email string) (*User, error) {
 	var user User
 	if err := r.db.Where("email = ?", email).First(&user).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *repository) GetUserByPhone(phone string) (*User, error) {
+	var user User
+	if err := r.db.Where("phone = ?", phone).First(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil

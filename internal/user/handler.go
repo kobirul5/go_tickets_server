@@ -27,25 +27,34 @@ func (h *handler) CreateUser(c *echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
 			Code:    http.StatusBadRequest,
-			Message: "Invalid request",
-			Details: err.Error(),
+			Message: "Invalid JSON request body",
 		})
 	}
 
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
 			Code:    http.StatusBadRequest,
-			Message: "Validation failed",
-			Details: err.Error(),
+			Message: "Name, email, phone, and password are required with valid formats",
 		})
 	}
 
 	response, err := h.service.CreateUser(req)
 	if err != nil {
+		if errors.Is(err, ErrEmailAlreadyExists) {
+			return c.JSON(http.StatusConflict, httpresponse.Error{
+				Code:    http.StatusConflict,
+				Message: "Email is already registered",
+			})
+		}
+		if errors.Is(err, ErrPhoneAlreadyExists) {
+			return c.JSON(http.StatusConflict, httpresponse.Error{
+				Code:    http.StatusConflict,
+				Message: "Phone number is already registered",
+			})
+		}
 		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
 			Code:    http.StatusInternalServerError,
-			Message: "Failed to create user",
-			Details: err.Error(),
+			Message: "Unable to create user",
 		})
 	}
 
@@ -58,16 +67,14 @@ func (h *handler) Login(c *echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
 			Code:    http.StatusBadRequest,
-			Message: "Invalid request",
-			Details: err.Error(),
+			Message: "Invalid JSON request body",
 		})
 	}
 
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error{
 			Code:    http.StatusBadRequest,
-			Message: "Validation failed",
-			Details: err.Error(),
+			Message: "Email and password are required with valid formats",
 		})
 	}
 
@@ -81,8 +88,7 @@ func (h *handler) Login(c *echo.Context) error {
 		}
 		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
 			Code:    http.StatusInternalServerError,
-			Message: "Failed to login",
-			Details: err.Error(),
+			Message: "Unable to login",
 		})
 	}
 
@@ -108,8 +114,7 @@ func (h *handler) GetUser(c *echo.Context) error {
 		}
 		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
 			Code:    http.StatusInternalServerError,
-			Message: "Failed to get user",
-			Details: err.Error(),
+			Message: "Unable to retrieve user",
 		})
 	}
 

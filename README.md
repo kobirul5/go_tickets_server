@@ -131,7 +131,7 @@ The server listens on the port specified by `PORT`. On startup, it connects to t
 
 Base path: `/api/v1`
 
-### `POST /api/v1/user`
+### `POST /api/v1/auth/register`
 
 Creates a new user.
 

@@ -13,7 +13,7 @@ func RegisterUserRoutes(e *echo.Echo, db *gorm.DB) {
 
 	api := e.Group("/api/v1/auth")
 
-	api.POST("/user", userHandler.CreateUser)
+	api.POST("/register", userHandler.CreateUser)
 	api.GET("/user/:id", userHandler.GetUser)
 	api.POST("/login", userHandler.Login)
 
