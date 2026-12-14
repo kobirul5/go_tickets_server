@@ -29,6 +29,9 @@ type jwtService struct {
 }
 
 func NewJWTService(secretKey string) JWTService {
+	if secretKey == "" {
+		secretKey = jwtSecretKey
+	}
 
 	return &jwtService{
 		secretKey:   secretKey,

@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"fmt"
 	"gotickets/internal/auth"
 	"gotickets/internal/user/dto"
 	"time"
@@ -11,7 +12,7 @@ import (
 )
 
 type service struct {
-	repo Repository
+	repo       Repository
 	jwtService auth.JWTService
 }
 
@@ -87,15 +88,24 @@ func (s *service) Login(req dto.LoginRequest) (*dto.Response, error) {
 		return nil, err
 	}
 
-	return toResponse(user), nil
+	token, err := s.jwtService.GenerateToken(user.ID, user.Name, user.Email)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate JWT token: %w", err)
+	}
+
+	return toResponse(user, token), nil
 }
 
-func toResponse(user *User) *dto.Response {
-	return &dto.Response{
+func toResponse(user *User, token ...string) *dto.Response {
+	response := &dto.Response{
 		ID:        user.ID,
 		Name:      user.Name,
 		Email:     user.Email,
 		Phone:     user.Phone,
 		CreatedAt: user.CreatedAt.Format(time.RFC3339),
 	}
+	if len(token) > 0 {
+		response.Token = token[0]
+	}
+	return response
 }
