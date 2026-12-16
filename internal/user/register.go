@@ -14,10 +14,16 @@ func RegisterUserRoutes(e *echo.Echo, db *gorm.DB) {
 	userService := NewService(userRepository, jwtService)
 	userHandler := NewHandler(userService)
 
-	api := e.Group("/api/v1/auth")
+	auth := e.Group("/api/v1/auth")
 
-	api.POST("/register", userHandler.CreateUser)
+	auth.POST("/register", userHandler.CreateUser)
+	auth.POST("/login", userHandler.Login)
+
+	// Canonical user-detail route.
+	api := e.Group("/api/v1")
 	api.GET("/user/:id", userHandler.GetUser)
-	api.POST("/login", userHandler.Login)
+
+	// Backward-compatible alias for the previously registered auth route.
+	auth.GET("/user/:id", userHandler.GetUser)
 
 }

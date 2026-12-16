@@ -180,6 +180,8 @@ Example:
 curl http://localhost:8080/api/v1/user/1
 ```
 
+The compatibility alias `GET /api/v1/auth/user/:id` is also supported.
+
 Successful response (`200 OK`):
 
 ```json
