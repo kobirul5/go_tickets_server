@@ -13,6 +13,7 @@ A HTTP API server built with Go. It currently connects to a PostgreSQL database 
 | **PostgreSQL driver** | `gorm.io/driver/postgres` | Allows GORM to communicate with PostgreSQL. |
 | **go-playground/validator** | `github.com/go-playground/validator/v10` | Checks request struct validation tags, such as required fields, email format, and minimum lengths. |
 | **bcrypt** | `golang.org/x/crypto/bcrypt` | Hashes user passwords before they are stored. API responses use a DTO that omits the password and its hash. |
+| **JWT** | `github.com/golang-jwt/jwt/v5` | Generates signed HS256 tokens for successful login responses. Tokens expire after 24 hours. |
 | **godotenv** | `github.com/joho/godotenv` | Loads local configuration values, including `PORT` and `DSN`, from the `.env` file. |
 
 These are the technologies currently wired into the codebase. For example, although this is a tickets server project, a ticket-management API is not implemented yet.
@@ -72,7 +73,7 @@ This package contains the HTTP handlers, business logic, and database access for
 - **`internal/user/entitiy.go`** — Defines the GORM `User` model and a method for hashing passwords with bcrypt. The model also includes GORM's ID, timestamp, and soft-delete fields.
 - **`internal/user/register.go`** — Wires together the repository, service, and handler, then registers user routes under `/api/v1`.
 - **`internal/user/handler.go`** — Receives HTTP requests, validates request bodies and path parameters, calls the service, and returns the appropriate HTTP status and JSON response.
-- **`internal/user/service.go`** — Contains the business logic for creating users and preparing user responses. It hashes the password before creating a user. The response DTO does not include the password.
+- **`internal/user/service.go`** — Contains the business logic for creating, finding, and authenticating users. It hashes passwords, checks duplicate email/phone values, and generates a JWT after successful login. The response DTO does not include the password.
 - **`internal/user/repository.go`** — Performs database operations through GORM: creating a user and looking one up by ID. The `Repository` interface keeps the service independent of the GORM implementation.
 - **`internal/user/dto/request.go`** — Defines the request fields and validation rules for creating a user.
 - **`internal/user/dto/response.go`** — Defines the user fields returned by the API.
@@ -115,7 +116,7 @@ PORT=8080
 DSN=host=localhost user=postgres password=your_password dbname=gotickets port=5432 sslmode=disable
 ```
 
-Update `DSN` to match your PostgreSQL connection. Do not commit real passwords or credentials to source control.
+Both `PORT` and `DSN` are required. The application exits if `.env` cannot be loaded and the database connection panics if `DSN` is invalid. Update `DSN` to match your PostgreSQL connection, and do not commit real passwords or credentials to source control.
 
 ### Start the server
 
@@ -153,7 +154,7 @@ Validation rules:
 - `phone` is required and must be at least 11 characters long.
 - `password` is required and must be at least 8 characters long.
 
-On success, the API returns the user response with a `201 Created` status. The password is stored as a bcrypt hash and is not included in the response.
+On success, the API returns the user response with a `201 Created` status. The password is stored as a bcrypt hash and is not included in the response. A `409 Conflict` response is returned when the email or phone number is already registered.
 
 ### `POST /api/v1/auth/login`
 
@@ -168,7 +169,20 @@ Request body:
 }
 ```
 
-On success, the API returns the user response with a `200 OK` status. Invalid credentials return `401 Unauthorized`.
+On success, the API returns `200 OK` with the user details and a signed JWT in the `token` field:
+
+```json
+{
+  "id": 1,
+  "name": "Amina",
+  "email": "amina@example.com",
+  "phone": "01712345678",
+  "token": "<jwt>",
+  "created_at": "2026-12-13T10:00:00Z"
+}
+```
+
+The token expires after 24 hours. Invalid credentials return `401 Unauthorized`.
 
 ### `GET /api/v1/user/:id`
 
@@ -195,6 +209,17 @@ Successful response (`200 OK`):
 ```
 
 An invalid or zero ID returns `400 Bad Request`. If no user exists for the ID, the API returns `404 Not Found`. Other database errors return `500 Internal Server Error`. Passwords and password hashes are not included in the response.
+
+### Error format
+
+API errors use the following JSON shape:
+
+```json
+{
+  "code": 404,
+  "message": "User not found"
+}
+```
 
 ### `GET /`
 
