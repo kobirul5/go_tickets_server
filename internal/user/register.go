@@ -22,6 +22,7 @@ func RegisterUserRoutes(e *echo.Echo, db *gorm.DB) {
 	// Canonical user-detail route.
 	api := e.Group("/api/v1")
 	api.GET("/user/:id", userHandler.GetUser)
+	api.PATCH("/user/:id", userHandler.UpdateUser)
 
 	// Backward-compatible alias for the previously registered auth route.
 	auth.GET("/user/:id", userHandler.GetUser)

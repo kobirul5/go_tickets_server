@@ -66,10 +66,49 @@ func (s *service) GetUser(id uint) (*dto.Response, error) {
 	return toResponse(user), nil
 }
 
+func (s *service) UpdateUser(id uint, req dto.UpdateUserRequest) (*dto.Response, error) {
+	user, err := s.repo.GetUserByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := user.checkPassword(req.CurrentPassword); err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, ErrInvalidCurrentPassword
+		}
+		return nil, err
+	}
+
+	existingUser, err := s.repo.GetUserByEmail(req.Email)
+	if err == nil && existingUser.ID != user.ID {
+		return nil, ErrEmailAlreadyExists
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	existingUser, err = s.repo.GetUserByPhone(req.Phone)
+	if err == nil && existingUser.ID != user.ID {
+		return nil, ErrPhoneAlreadyExists
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	user.Name = req.Name
+	user.Email = req.Email
+	user.Phone = req.Phone
+	if err := s.repo.UpdateUser(user); err != nil {
+		return nil, err
+	}
+
+	return toResponse(user), nil
+}
+
 var (
-	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrEmailAlreadyExists = errors.New("email already registered")
-	ErrPhoneAlreadyExists = errors.New("phone number already registered")
+	ErrInvalidCredentials     = errors.New("invalid email or password")
+	ErrInvalidCurrentPassword = errors.New("invalid current password")
+	ErrEmailAlreadyExists     = errors.New("email already registered")
+	ErrPhoneAlreadyExists     = errors.New("phone number already registered")
 )
 
 func (s *service) Login(req dto.LoginRequest) (*dto.Response, error) {

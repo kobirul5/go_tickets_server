@@ -210,6 +210,23 @@ Successful response (`200 OK`):
 
 An invalid or zero ID returns `400 Bad Request`. If no user exists for the ID, the API returns `404 Not Found`. Other database errors return `500 Internal Server Error`. Passwords and password hashes are not included in the response.
 
+### `PATCH /api/v1/user/:id`
+
+Updates a user's name, email, and phone number. The current password is required to confirm the change.
+
+Request body:
+
+```json
+{
+  "name": "Amina Rahman",
+  "email": "amina.rahman@example.com",
+  "phone": "01712345678",
+  "current_password": "example-password"
+}
+```
+
+On success, the API returns the updated user with `200 OK`. An invalid ID or request returns `400 Bad Request`, a missing user returns `404 Not Found`, an incorrect current password returns `401 Unauthorized`, and an email or phone number already in use returns `409 Conflict`. Passwords and password hashes are not included in the response.
+
 ### Error format
 
 API errors use the following JSON shape:

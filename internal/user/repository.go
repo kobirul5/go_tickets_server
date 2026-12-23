@@ -4,6 +4,7 @@ import "gorm.io/gorm"
 
 type Repository interface {
 	CreateUser(user *User) (*User, error)
+	UpdateUser(user *User) error
 	GetUserByID(id uint) (*User, error)
 	GetUserByEmail(email string) (*User, error)
 	GetUserByPhone(phone string) (*User, error)
@@ -22,6 +23,10 @@ func (r *repository) CreateUser(user *User) (*User, error) {
 		return nil, err
 	}
 	return user, nil
+}
+
+func (r *repository) UpdateUser(user *User) error {
+	return r.db.Save(user).Error
 }
 
 func (r *repository) GetUserByID(id uint) (*User, error) {

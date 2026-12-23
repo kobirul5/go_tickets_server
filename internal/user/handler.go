@@ -120,3 +120,60 @@ func (h *handler) GetUser(c *echo.Context) error {
 
 	return c.JSON(http.StatusOK, response)
 }
+
+func (h *handler) UpdateUser(c *echo.Context) error {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid user ID",
+		})
+	}
+
+	var req dto.UpdateUserRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid JSON request body",
+		})
+	}
+	if err := c.Validate(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Name, email, phone, and current password are required with valid formats",
+		})
+	}
+
+	response, err := h.service.UpdateUser(uint(id), req)
+	if err != nil {
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			return c.JSON(http.StatusNotFound, httpresponse.Error{
+				Code:    http.StatusNotFound,
+				Message: "User not found",
+			})
+		case errors.Is(err, ErrInvalidCurrentPassword):
+			return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+				Code:    http.StatusUnauthorized,
+				Message: "Current password is incorrect",
+			})
+		case errors.Is(err, ErrEmailAlreadyExists):
+			return c.JSON(http.StatusConflict, httpresponse.Error{
+				Code:    http.StatusConflict,
+				Message: "Email is already registered",
+			})
+		case errors.Is(err, ErrPhoneAlreadyExists):
+			return c.JSON(http.StatusConflict, httpresponse.Error{
+				Code:    http.StatusConflict,
+				Message: "Phone number is already registered",
+			})
+		default:
+			return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+				Code:    http.StatusInternalServerError,
+				Message: "Unable to update user",
+			})
+		}
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
