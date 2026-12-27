@@ -1,0 +1,15 @@
+package event
+
+import (
+	"github.com/labstack/echo/v5"
+	"gorm.io/gorm"
+)
+
+func RegisterEventRoutes(e *echo.Echo, db *gorm.DB) {
+	repository := NewRepository(db)
+	eventService := NewService(repository)
+	eventHandler := NewHandler(eventService)
+
+	api := e.Group("/api/v1")
+	api.POST("/events", eventHandler.Create)
+}
