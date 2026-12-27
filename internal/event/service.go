@@ -41,3 +41,12 @@ func (s *service) GetAll() ([]*dto.Response, error) {
 
 	return responses, nil
 }
+
+func (s *service) GetByID(eventID uint) (*dto.Response, error) {
+	event, err := s.repo.GetByID(eventID)
+	if err != nil {
+		return nil, err
+	}
+
+	return event.ToResponse(), nil
+}

@@ -5,6 +5,7 @@ import (
 	"gotickets/internal/event/dto"
 	"gotickets/internal/httpresponse"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 )
@@ -58,6 +59,23 @@ func (h *handler) Create(c *echo.Context) error {
 
 func (h *handler) GetAll(c *echo.Context) error {
 	response, err := h.service.GetAll()
+	if err != nil {
+		return eventErrorResponse(c, err)
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
+
+func (h *handler) GetByID(c *echo.Context) error {
+	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || eventID == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid event ID",
+		})
+	}
+
+	response, err := h.service.GetByID(uint(eventID))
 	if err != nil {
 		return eventErrorResponse(c, err)
 	}

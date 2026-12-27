@@ -13,4 +13,5 @@ func RegisterEventRoutes(e *echo.Echo, db *gorm.DB) {
 	api := e.Group("/api/v1")
 	api.POST("/events", eventHandler.Create)
 	api.GET("/events", eventHandler.GetAll)
+	api.GET("/events/:id", eventHandler.GetByID)
 }
