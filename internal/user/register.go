@@ -2,6 +2,7 @@ package user
 
 import (
 	"gotickets/internal/auth"
+	"gotickets/internal/middlewares"
 
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"
@@ -21,6 +22,7 @@ func RegisterUserRoutes(e *echo.Echo, db *gorm.DB) {
 
 	// Canonical user-detail route.
 	api := e.Group("/api/v1")
+	api.GET("/me", userHandler.GetMe, middlewares.AuthMiddleware(jwtService))
 	api.GET("/user/:id", userHandler.GetUser)
 	api.PATCH("/user/:id", userHandler.UpdateUser)
 

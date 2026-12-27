@@ -121,6 +121,32 @@ func (h *handler) GetUser(c *echo.Context) error {
 	return c.JSON(http.StatusOK, response)
 }
 
+func (h *handler) GetMe(c *echo.Context) error {
+	id, ok := c.Get("user_id").(uint)
+	if !ok || id == 0 {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+			Code:    http.StatusUnauthorized,
+			Message: "Invalid authentication context",
+		})
+	}
+
+	response, err := h.service.GetUser(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.JSON(http.StatusNotFound, httpresponse.Error{
+				Code:    http.StatusNotFound,
+				Message: "User not found",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+			Code:    http.StatusInternalServerError,
+			Message: "Unable to retrieve user",
+		})
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
+
 func (h *handler) UpdateUser(c *echo.Context) error {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
