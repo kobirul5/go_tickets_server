@@ -50,3 +50,32 @@ func (s *service) GetByID(eventID uint) (*dto.Response, error) {
 
 	return event.ToResponse(), nil
 }
+
+func (s *service) Update(eventID uint, req dto.UpdateRequest) (*dto.Response, error) {
+	event, err := s.repo.GetByID(eventID)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.Title != nil {
+		event.Title = *req.Title
+	}
+	if req.Description != nil {
+		event.Description = *req.Description
+	}
+	if req.Location != nil {
+		event.Location = *req.Location
+	}
+	if req.StartsAt != nil {
+		event.StartsAt = *req.StartsAt
+	}
+	if req.Price != nil {
+		event.Price = *req.Price
+	}
+
+	if err := s.repo.Update(event); err != nil {
+		return nil, err
+	}
+
+	return event.ToResponse(), nil
+}

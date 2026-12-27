@@ -82,3 +82,35 @@ func (h *handler) GetByID(c *echo.Context) error {
 
 	return c.JSON(http.StatusOK, response)
 }
+
+func (h *handler) Update(c *echo.Context) error {
+	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || eventID == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid event ID",
+		})
+	}
+
+	var req dto.UpdateRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid JSON request body",
+		})
+	}
+
+	if err := c.Validate(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid event details",
+		})
+	}
+
+	response, err := h.service.Update(uint(eventID), req)
+	if err != nil {
+		return eventErrorResponse(c, err)
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
