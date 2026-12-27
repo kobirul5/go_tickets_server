@@ -1,6 +1,7 @@
 package event
 
 import (
+	"errors"
 	"gotickets/internal/event/dto"
 	"gotickets/internal/httpresponse"
 	"net/http"
@@ -14,6 +15,21 @@ type handler struct {
 
 func NewHandler(service *service) *handler {
 	return &handler{service: service}
+}
+
+func eventErrorResponse(c *echo.Context, err error) error {
+	if errors.Is(err, ErrEventNotFound) {
+		return c.JSON(http.StatusNotFound, httpresponse.Error{
+			Code:    http.StatusNotFound,
+			Message: "Event not found",
+		})
+	}
+
+	return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+		Code:    http.StatusInternalServerError,
+		Message: "Something went wrong",
+		Details: err.Error(),
+	})
 }
 
 func (h *handler) Create(c *echo.Context) error {
@@ -34,11 +50,10 @@ func (h *handler) Create(c *echo.Context) error {
 
 	response, err := h.service.Create(req)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to create event",
-		})
+		return eventErrorResponse(c, err)
 	}
 
 	return c.JSON(http.StatusCreated, response)
 }
+
+
