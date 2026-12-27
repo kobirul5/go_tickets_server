@@ -1,6 +1,6 @@
 # Go Tickets Server
 
-A HTTP API server built with Go. It currently connects to a PostgreSQL database and provides APIs to create users and retrieve a user by ID.
+A HTTP API server built with Go. It connects to a PostgreSQL database and provides user authentication and user and event management APIs.
 
 ## Technologies
 
@@ -8,15 +8,15 @@ A HTTP API server built with Go. It currently connects to a PostgreSQL database 
 |---|---|---|
 | **Go** | Go language and standard library | Implements the application, starts it from `cmd/main.go`, and provides standard HTTP status codes and other utilities. |
 | **Echo v5** | `github.com/labstack/echo/v5` | Runs the HTTP server, registers routes, binds JSON request bodies, validates requests through the configured validator, and writes JSON responses. |
-| **PostgreSQL** | PostgreSQL database | Stores user records persistently. The application connects using the `DSN` setting. |
-| **GORM** | `gorm.io/gorm` | Maps the `User` model to database records, creates and retrieves users, and runs the startup schema migration with `AutoMigrate`. |
+| **PostgreSQL** | PostgreSQL database | Stores user and event records persistently. The application connects using the `DSN` setting. |
+| **GORM** | `gorm.io/gorm` | Maps the `User` and `Event` models to database records, performs data operations, and runs startup schema migrations with `AutoMigrate`. |
 | **PostgreSQL driver** | `gorm.io/driver/postgres` | Allows GORM to communicate with PostgreSQL. |
 | **go-playground/validator** | `github.com/go-playground/validator/v10` | Checks request struct validation tags, such as required fields, email format, and minimum lengths. |
 | **bcrypt** | `golang.org/x/crypto/bcrypt` | Hashes user passwords before they are stored. API responses use a DTO that omits the password and its hash. |
 | **JWT** | `github.com/golang-jwt/jwt/v5` | Generates signed HS256 tokens for successful login responses. Tokens expire after 24 hours. |
 | **godotenv** | `github.com/joho/godotenv` | Loads local configuration values, including `PORT` and `DSN`, from the `.env` file. |
 
-These are the technologies currently wired into the codebase. For example, although this is a tickets server project, a ticket-management API is not implemented yet.
+These are the technologies currently wired into the codebase. Event ticket counts and prices are managed as part of the event API; a separate ticket-purchasing API is not implemented yet.
 
 ## Folder structure
 
@@ -28,6 +28,15 @@ These are the technologies currently wired into the codebase. For example, altho
 │   ├── config/
 │   │   ├── config.go
 │   │   └── db.go
+│   ├── event/
+│   │   ├── dto/
+│   │   │   ├── request.go
+│   │   │   └── response.go
+│   │   ├── entity.go
+│   │   ├── handler.go
+│   │   ├── register.go
+│   │   ├── repository.go
+│   │   └── service.go
 │   ├── httpresponse/
 │   │   └── error.go
 │   ├── server/
@@ -60,7 +69,7 @@ These are the technologies currently wired into the codebase. For example, altho
 
 ### `internal/server/`
 
-- **`internal/server/http.go`** — Creates and configures the Echo server, adds request logging and recovery middleware, sets up the validator, registers the root greeting route and user routes, and attempts to synchronize the `User` schema using GORM `AutoMigrate` before starting the server.
+- **`internal/server/http.go`** — Creates and configures the Echo server, adds request logging and recovery middleware, sets up the validator, registers the root greeting route and user and event routes, and synchronizes the `User` and `Event` schemas using GORM `AutoMigrate` before starting the server.
 
 ### `internal/httpresponse/`
 
@@ -78,6 +87,18 @@ This package contains the HTTP handlers, business logic, and database access for
 - **`internal/user/dto/request.go`** — Defines the request fields and validation rules for creating a user.
 - **`internal/user/dto/response.go`** — Defines the user fields returned by the API.
 
+### `internal/event/`
+
+This package contains the event model, HTTP handlers, business logic, and database access.
+
+- **`internal/event/entity.go`** — Defines the GORM `Event` model and converts events to response DTOs.
+- **`internal/event/register.go`** — Wires the event repository, service, and handler, then registers event routes under `/api/v1`.
+- **`internal/event/handler.go`** — Handles event requests, validates input, and returns JSON responses and errors.
+- **`internal/event/service.go`** — Creates, retrieves, updates, and deletes events.
+- **`internal/event/repository.go`** — Performs event database operations through GORM. Events use GORM soft deletion.
+- **`internal/event/dto/request.go`** — Defines event creation and partial-update requests and their validation rules.
+- **`internal/event/dto/response.go`** — Defines the event fields returned by the API.
+
 ### Root files
 
 - **`go.mod`** — Defines the Go module and its direct and indirect dependencies.
@@ -87,7 +108,7 @@ This package contains the HTTP handlers, business logic, and database access for
 
 ## Request flow
 
-Requests to the user API generally follow this flow:
+Requests to the user and event APIs generally follow this flow:
 
 ```text
 HTTP request
@@ -98,7 +119,7 @@ HTTP request
     → PostgreSQL via GORM
 ```
 
-The service converts users retrieved from the database into response DTOs, so password hashes are not exposed in API responses.
+Services convert database models into response DTOs. User password hashes are not exposed in API responses.
 
 ## Running the server
 
@@ -126,7 +147,7 @@ From the project root, run:
 go run ./cmd
 ```
 
-The server listens on the port specified by `PORT`. On startup, it connects to the database and runs the `User` schema migration.
+The server listens on the port specified by `PORT`. On startup, it connects to the database and runs the `User` and `Event` schema migrations.
 
 ## API
 
@@ -226,6 +247,54 @@ Request body:
 ```
 
 On success, the API returns the updated user with `200 OK`. An invalid ID or request returns `400 Bad Request`, a missing user returns `404 Not Found`, an incorrect current password returns `401 Unauthorized`, and an email or phone number already in use returns `409 Conflict`. Passwords and password hashes are not included in the response.
+
+### `POST /api/v1/events`
+
+Creates an event.
+
+Request body:
+
+```json
+{
+  "title": "Live Music Night",
+  "description": "An evening of live music",
+  "location": "Dhaka",
+  "starts_at": "2027-01-15T18:30:00Z",
+  "total_tickets": 100,
+  "price": 500
+}
+```
+
+`title`, `location`, `starts_at`, and `total_tickets` are required. The title must be 2 to 150 characters, the description can be up to 1000 characters, `total_tickets` must be greater than zero, and `price` must be zero or greater. `available_tickets` is initialized from `total_tickets`.
+
+On success, the API returns the created event with `201 Created`.
+
+### `GET /api/v1/events`
+
+Returns all events with `200 OK`. If there are no events, the response is an empty JSON array.
+
+### `GET /api/v1/events/:id`
+
+Returns the event with the requested ID and `200 OK`. An invalid or zero ID returns `400 Bad Request`; an event that does not exist returns `404 Not Found`.
+
+### `PATCH /api/v1/events/:id`
+
+Partially updates an event. Send any of `title`, `description`, `location`, `starts_at`, or `price`; omitted fields remain unchanged. `price` can be set to zero, and `description` can be set to an empty string.
+
+Example request body:
+
+```json
+{
+  "title": "Live Music Night: Updated",
+  "price": 0
+}
+```
+
+On success, the API returns the updated event with `200 OK`. An invalid ID or request returns `400 Bad Request`; an event that does not exist returns `404 Not Found`.
+
+### `DELETE /api/v1/events/:id`
+
+Soft-deletes the event with the requested ID. Success returns `204 No Content`. An invalid or zero ID returns `400 Bad Request`; an event that does not exist returns `404 Not Found`.
 
 ### Error format
 
