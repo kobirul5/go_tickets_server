@@ -1,6 +1,7 @@
 package event
 
 import (
+	"gotickets/internal/event/dto"
 	"time"
 
 	"gorm.io/gorm"
@@ -15,4 +16,18 @@ type Event struct {
 	TotalTickets     int       `json:"total_tickets" gorm:"not null"`
 	AvailableTickets int       `json:"available_tickets" gorm:"not null"`
 	Price            int       `json:"price" gorm:"not null"`
+}
+
+func (e *Event) ToResponse() *dto.Response {
+	return &dto.Response{
+		ID:               e.ID,
+		Title:            e.Title,
+		Description:      e.Description,
+		Location:         e.Location,
+		StartsAt:         e.StartsAt,
+		TotalTickets:     e.TotalTickets,
+		AvailableTickets: e.AvailableTickets,
+		Price:            e.Price,
+		CreatedAt:        e.CreatedAt.String(),
+	}
 }
