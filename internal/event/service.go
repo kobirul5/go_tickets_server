@@ -79,3 +79,7 @@ func (s *service) Update(eventID uint, req dto.UpdateRequest) (*dto.Response, er
 
 	return event.ToResponse(), nil
 }
+
+func (s *service) Delete(eventID uint) error {
+	return s.repo.Delete(eventID)
+}

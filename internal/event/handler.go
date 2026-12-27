@@ -114,3 +114,19 @@ func (h *handler) Update(c *echo.Context) error {
 
 	return c.JSON(http.StatusOK, response)
 }
+
+func (h *handler) Delete(c *echo.Context) error {
+	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || eventID == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid event ID",
+		})
+	}
+
+	if err := h.service.Delete(uint(eventID)); err != nil {
+		return eventErrorResponse(c, err)
+	}
+
+	return c.NoContent(http.StatusNoContent)
+}
