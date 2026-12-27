@@ -25,10 +25,39 @@ func eventErrorResponse(c *echo.Context, err error) error {
 			Message: "Event not found",
 		})
 	}
+	if errors.Is(err, ErrNoUpdateFields) {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "At least one event field must be provided",
+		})
+	}
 
+	c.Logger().Error("event request failed", "method", c.Request().Method, "path", c.Path(), "error", err)
 	return c.JSON(http.StatusInternalServerError, httpresponse.Error{
 		Code:    http.StatusInternalServerError,
 		Message: "Something went wrong",
+	})
+}
+
+func eventIDParam(c *echo.Context) (uint, bool) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 {
+		return 0, false
+	}
+	return uint(id), true
+}
+
+func invalidEventIDResponse(c *echo.Context) error {
+	return c.JSON(http.StatusBadRequest, httpresponse.Error{
+		Code:    http.StatusBadRequest,
+		Message: "Invalid event ID",
+	})
+}
+
+func invalidEventRequestResponse(c *echo.Context, message string, err error) error {
+	return c.JSON(http.StatusBadRequest, httpresponse.Error{
+		Code:    http.StatusBadRequest,
+		Message: message,
 		Details: err.Error(),
 	})
 }
@@ -36,17 +65,11 @@ func eventErrorResponse(c *echo.Context, err error) error {
 func (h *handler) Create(c *echo.Context) error {
 	var req dto.CreateRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return invalidEventRequestResponse(c, "Invalid JSON request body", err)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid event details",
-		})
+		return invalidEventRequestResponse(c, "Invalid event details", err)
 	}
 
 	response, err := h.service.Create(req)
@@ -67,15 +90,12 @@ func (h *handler) GetAll(c *echo.Context) error {
 }
 
 func (h *handler) GetByID(c *echo.Context) error {
-	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
-	if err != nil || eventID == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid event ID",
-		})
+	eventID, ok := eventIDParam(c)
+	if !ok {
+		return invalidEventIDResponse(c)
 	}
 
-	response, err := h.service.GetByID(uint(eventID))
+	response, err := h.service.GetByID(eventID)
 	if err != nil {
 		return eventErrorResponse(c, err)
 	}
@@ -84,30 +104,21 @@ func (h *handler) GetByID(c *echo.Context) error {
 }
 
 func (h *handler) Update(c *echo.Context) error {
-	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
-	if err != nil || eventID == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid event ID",
-		})
+	eventID, ok := eventIDParam(c)
+	if !ok {
+		return invalidEventIDResponse(c)
 	}
 
 	var req dto.UpdateRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return invalidEventRequestResponse(c, "Invalid JSON request body", err)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid event details",
-		})
+		return invalidEventRequestResponse(c, "Invalid event details", err)
 	}
 
-	response, err := h.service.Update(uint(eventID), req)
+	response, err := h.service.Update(eventID, req)
 	if err != nil {
 		return eventErrorResponse(c, err)
 	}
@@ -116,15 +127,12 @@ func (h *handler) Update(c *echo.Context) error {
 }
 
 func (h *handler) Delete(c *echo.Context) error {
-	eventID, err := strconv.ParseUint(c.Param("id"), 10, 64)
-	if err != nil || eventID == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid event ID",
-		})
+	eventID, ok := eventIDParam(c)
+	if !ok {
+		return invalidEventIDResponse(c)
 	}
 
-	if err := h.service.Delete(uint(eventID)); err != nil {
+	if err := h.service.Delete(eventID); err != nil {
 		return eventErrorResponse(c, err)
 	}
 

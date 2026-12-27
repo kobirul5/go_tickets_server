@@ -1,6 +1,11 @@
 package event
 
-import "gotickets/internal/event/dto"
+import (
+	"errors"
+	"gotickets/internal/event/dto"
+)
+
+var ErrNoUpdateFields = errors.New("no event fields provided for update")
 
 type service struct {
 	repo Repository
@@ -52,6 +57,10 @@ func (s *service) GetByID(eventID uint) (*dto.Response, error) {
 }
 
 func (s *service) Update(eventID uint, req dto.UpdateRequest) (*dto.Response, error) {
+	if req.Title == nil && req.Description == nil && req.Location == nil && req.StartsAt == nil && req.Price == nil {
+		return nil, ErrNoUpdateFields
+	}
+
 	event, err := s.repo.GetByID(eventID)
 	if err != nil {
 		return nil, err
