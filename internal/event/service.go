@@ -27,3 +27,17 @@ func (s *service) Create(req dto.CreateRequest) (*dto.Response, error) {
 
 	return event.ToResponse(), nil
 }
+
+func (s *service) GetAll() ([]*dto.Response, error) {
+	events, err := s.repo.GetAll()
+	if err != nil {
+		return nil, err
+	}
+
+	responses := make([]*dto.Response, 0, len(events))
+	for _, event := range events {
+		responses = append(responses, event.ToResponse())
+	}
+
+	return responses, nil
+}

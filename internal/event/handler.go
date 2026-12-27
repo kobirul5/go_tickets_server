@@ -56,4 +56,11 @@ func (h *handler) Create(c *echo.Context) error {
 	return c.JSON(http.StatusCreated, response)
 }
 
+func (h *handler) GetAll(c *echo.Context) error {
+	response, err := h.service.GetAll()
+	if err != nil {
+		return eventErrorResponse(c, err)
+	}
 
+	return c.JSON(http.StatusOK, response)
+}
