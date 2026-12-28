@@ -33,8 +33,8 @@ func (s *service) Create(req dto.CreateRequest) (*dto.Response, error) {
 	return event.ToResponse(), nil
 }
 
-func (s *service) GetAll() ([]*dto.Response, error) {
-	events, err := s.repo.GetAll()
+func (s *service) GetAll(page, limit int) (*dto.ListResponse, error) {
+	events, total, err := s.repo.GetAll((page-1)*limit, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,12 @@ func (s *service) GetAll() ([]*dto.Response, error) {
 		responses = append(responses, event.ToResponse())
 	}
 
-	return responses, nil
+	return &dto.ListResponse{
+		Data:  responses,
+		Page:  page,
+		Limit: limit,
+		Total: total,
+	}, nil
 }
 
 func (s *service) GetByID(eventID uint) (*dto.Response, error) {

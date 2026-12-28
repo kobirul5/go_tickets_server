@@ -11,7 +11,7 @@ var ErrEventNotFound = errors.New("event not found")
 
 type Repository interface {
 	Create(event *Event) error
-	GetAll() ([]*Event, error)
+	GetAll(offset, limit int) ([]*Event, int64, error)
 	GetByID(eventID uint) (*Event, error)
 	Update(event *Event) error
 	Delete(eventID uint) error
@@ -32,12 +32,17 @@ func (r *repository) Create(event *Event) error {
 	return nil
 }
 
-func (r *repository) GetAll() ([]*Event, error) {
-	var events []*Event
-	if err := r.db.Find(&events).Error; err != nil {
-		return nil, fmt.Errorf("list events: %w", err)
+func (r *repository) GetAll(offset, limit int) ([]*Event, int64, error) {
+	var total int64
+	if err := r.db.Model(&Event{}).Count(&total).Error; err != nil {
+		return nil, 0, fmt.Errorf("count events: %w", err)
 	}
-	return events, nil
+
+	var events []*Event
+	if err := r.db.Order("id ASC").Offset(offset).Limit(limit).Find(&events).Error; err != nil {
+		return nil, 0, fmt.Errorf("list events: %w", err)
+	}
+	return events, total, nil
 }
 
 func (r *repository) GetByID(eventID uint) (*Event, error) {

@@ -13,3 +13,10 @@ type Response struct {
 	Price            int       `json:"price"`
 	CreatedAt        string    `json:"created_at"`
 }
+
+type ListResponse struct {
+	Data  []*Response `json:"data"`
+	Page  int         `json:"page"`
+	Limit int         `json:"limit"`
+	Total int64       `json:"total"`
+}
