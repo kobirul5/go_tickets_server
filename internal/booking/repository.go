@@ -4,10 +4,14 @@ import (
 	"errors"
 	"fmt"
 
+	"gotickets/internal/event"
+
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var ErrBookingNotFound = errors.New("booking not found")
+var ErrInsufficientTickets = errors.New("not enough tickets available")
 
 type Repository interface {
 	Create(booking *Booking) error
@@ -26,10 +30,30 @@ func NewRepository(db *gorm.DB) Repository {
 }
 
 func (r *repository) Create(booking *Booking) error {
-	if err := r.db.Create(booking).Error; err != nil {
-		return fmt.Errorf("create booking: %w", err)
-	}
-	return nil
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var eventRecord event.Event
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&eventRecord, booking.EventID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return event.ErrEventNotFound
+			}
+			return fmt.Errorf("get event %d for booking: %w", booking.EventID, err)
+		}
+
+		if eventRecord.AvailableTickets < booking.Quantity {
+			return ErrInsufficientTickets
+		}
+		if err := tx.Model(&eventRecord).UpdateColumn(
+			"available_tickets",
+			gorm.Expr("available_tickets - ?", booking.Quantity),
+		).Error; err != nil {
+			return fmt.Errorf("reserve tickets for event %d: %w", booking.EventID, err)
+		}
+
+		if err := tx.Create(booking).Error; err != nil {
+			return fmt.Errorf("create booking: %w", err)
+		}
+		return nil
+	})
 }
 
 func (r *repository) GetAll(offset, limit int) ([]*Booking, int64, error) {
