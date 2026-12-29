@@ -62,5 +62,5 @@ func generateBookingCode() (string, error) {
 	if _, err := rand.Read(randomBytes); err != nil {
 		return "", err
 	}
-	return "BK-" + hex.EncodeToString(randomBytes), nil
+	return "GT-" + hex.EncodeToString(randomBytes), nil
 }

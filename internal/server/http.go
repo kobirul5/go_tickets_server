@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"gotickets/internal/booking"
 	"gotickets/internal/config"
 	"gotickets/internal/event"
 	"gotickets/internal/user"
@@ -27,7 +28,7 @@ func (cv *CustomValidator) Validate(i any) error {
 
 func StartServer(db *gorm.DB, cfg *config.Config) {
 
-	db.AutoMigrate(&user.User{}, &event.Event{})
+	db.AutoMigrate(&user.User{}, &event.Event{}, &booking.Booking{})
 	e := echo.New()
 	e.Validator = &CustomValidator{validator: validator.New()}
 	e.Use(middleware.RequestLogger())
@@ -38,6 +39,7 @@ func StartServer(db *gorm.DB, cfg *config.Config) {
 	})
 	user.RegisterUserRoutes(e, db)
 	event.RegisterEventRoutes(e, db)
+	booking.RegisterBookingRoutes(e, db)
 
 	port := fmt.Sprintf(":%s", cfg.Port)
 

@@ -1,9 +1,72 @@
 package booking
 
+import (
+	"errors"
+	"gotickets/internal/booking/dto"
+	"gotickets/internal/event"
+	"gotickets/internal/httpresponse"
+	"net/http"
+
+	"github.com/labstack/echo/v5"
+)
+
 type handler struct {
 	service *service
 }
 
 func NewHandler(service *service) *handler {
 	return &handler{service: service}
+}
+
+func (h *handler) Create(c *echo.Context) error {
+	userID, ok := c.Get("user_id").(uint)
+	if !ok || userID == 0 {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+			Code:    http.StatusUnauthorized,
+			Message: "Authentication required",
+		})
+	}
+
+	var req dto.CreateRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid JSON request body",
+		})
+	}
+	if err := c.Validate(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Event ID and a positive ticket quantity are required",
+		})
+	}
+
+	response, err := h.service.Create(userID, req)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidBookingDetails), errors.Is(err, ErrInvalidEventPrice):
+			return c.JSON(http.StatusBadRequest, httpresponse.Error{
+				Code:    http.StatusBadRequest,
+				Message: err.Error(),
+			})
+		case errors.Is(err, ErrInsufficientTickets):
+			return c.JSON(http.StatusConflict, httpresponse.Error{
+				Code:    http.StatusConflict,
+				Message: "Not enough tickets available",
+			})
+		case errors.Is(err, event.ErrEventNotFound):
+			return c.JSON(http.StatusNotFound, httpresponse.Error{
+				Code:    http.StatusNotFound,
+				Message: "Event not found",
+			})
+		default:
+			c.Logger().Error("booking creation failed", "method", c.Request().Method, "path", c.Path(), "error", err)
+			return c.JSON(http.StatusInternalServerError, httpresponse.Error{
+				Code:    http.StatusInternalServerError,
+				Message: "Unable to create booking",
+			})
+		}
+	}
+
+	return c.JSON(http.StatusCreated, response)
 }
