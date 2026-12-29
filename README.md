@@ -8,15 +8,15 @@ A HTTP API server built with Go. It connects to a PostgreSQL database and provid
 |---|---|---|
 | **Go** | Go language and standard library | Implements the application, starts it from `cmd/main.go`, and provides standard HTTP status codes and other utilities. |
 | **Echo v5** | `github.com/labstack/echo/v5` | Runs the HTTP server, registers routes, binds JSON request bodies, validates requests through the configured validator, and writes JSON responses. |
-| **PostgreSQL** | PostgreSQL database | Stores user and event records persistently. The application connects using the `DSN` setting. |
-| **GORM** | `gorm.io/gorm` | Maps the `User` and `Event` models to database records, performs data operations, and runs startup schema migrations with `AutoMigrate`. |
+| **PostgreSQL** | PostgreSQL database | Stores user, event, and booking records persistently. The application connects using the `DSN` setting. |
+| **GORM** | `gorm.io/gorm` | Maps the `User`, `Event`, and `Booking` models to database records, performs data operations, and runs startup schema migrations with `AutoMigrate`. |
 | **PostgreSQL driver** | `gorm.io/driver/postgres` | Allows GORM to communicate with PostgreSQL. |
 | **go-playground/validator** | `github.com/go-playground/validator/v10` | Checks request struct validation tags, such as required fields, email format, and minimum lengths. |
 | **bcrypt** | `golang.org/x/crypto/bcrypt` | Hashes user passwords before they are stored. API responses use a DTO that omits the password and its hash. |
 | **JWT** | `github.com/golang-jwt/jwt/v5` | Generates signed HS256 tokens for successful login responses. Tokens expire after 24 hours. |
-| **godotenv** | `github.com/joho/godotenv` | Loads local configuration values, including `PORT` and `DSN`, from the `.env` file. |
+| **godotenv** | `github.com/joho/godotenv` | Loads local configuration values, including `PORT`, `DSN`, and `JWT_SECRET_KEY`, from the `.env` file. |
 
-These are the technologies currently wired into the codebase. Event ticket counts and prices are managed as part of the event API; a separate ticket-purchasing API is not implemented yet.
+These are the technologies currently wired into the codebase. Booking creation reserves available event tickets and requires a JWT.
 
 ## Folder structure
 
@@ -64,12 +64,12 @@ These are the technologies currently wired into the codebase. Event ticket count
 
 ### `internal/config/`
 
-- **`internal/config/config.go`** — Loads `PORT` and `DSN` from the `.env` file and creates a `Config`. The application exits if the `.env` file cannot be loaded.
+- **`internal/config/config.go`** — Loads `PORT`, `DSN`, and `JWT_SECRET_KEY` from the `.env` file and creates a `Config`. The application exits if the JWT secret is missing or shorter than 32 bytes.
 - **`internal/config/db.go`** — Opens a database connection using GORM and the PostgreSQL driver.
 
 ### `internal/server/`
 
-- **`internal/server/http.go`** — Creates and configures the Echo server, adds request logging and recovery middleware, sets up the validator, registers the root greeting route and user and event routes, and synchronizes the `User` and `Event` schemas using GORM `AutoMigrate` before starting the server.
+- **`internal/server/http.go`** — Creates and configures the Echo server, adds request logging and recovery middleware, sets up the validator, registers the user, event, and booking routes, and synchronizes their schemas using GORM `AutoMigrate` before starting the server.
 
 ### `internal/httpresponse/`
 
@@ -134,10 +134,11 @@ Create a `.env` file in the project root:
 
 ```dotenv
 PORT=8080
+JWT_SECRET_KEY=<output of openssl rand -hex 32>
 DSN=host=localhost user=postgres password=your_password dbname=gotickets port=5432 sslmode=disable
 ```
 
-Both `PORT` and `DSN` are required. The application exits if `.env` cannot be loaded and the database connection panics if `DSN` is invalid. Update `DSN` to match your PostgreSQL connection, and do not commit real passwords or credentials to source control.
+`PORT`, `DSN`, and `JWT_SECRET_KEY` are required. Generate the secret with `openssl rand -hex 32`; the application exits if it is missing or shorter than 32 bytes. Update `DSN` to match your PostgreSQL connection. Keep the JWT secret and database credentials private, and do not commit `.env`.
 
 ### Start the server
 

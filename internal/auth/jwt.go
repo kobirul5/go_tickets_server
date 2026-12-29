@@ -8,8 +8,7 @@ import (
 )
 
 const (
-	jwtSecretKey       = "your-secret-key" // Replace
-	defaultTokenExpiry = time.Hour * 24    // 1 day
+	defaultTokenExpiry = time.Hour * 24 // 1 day
 )
 
 type JWTClaims struct {
@@ -30,10 +29,6 @@ type jwtService struct {
 }
 
 func NewJWTService(secretKey string) JWTService {
-	if secretKey == "" {
-		secretKey = jwtSecretKey
-	}
-
 	return &jwtService{
 		secretKey:   secretKey,
 		tokenExpiry: defaultTokenExpiry,
