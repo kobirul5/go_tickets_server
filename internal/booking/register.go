@@ -16,6 +16,6 @@ func RegisterBookingRoutes(e *echo.Echo, db *gorm.DB) {
 	bookingHandler := NewHandler(bookingService)
 	jwtService := auth.NewJWTService("")
 
-	api := e.Group("/api/v1")
-	api.POST("/bookings", bookingHandler.Create, middlewares.AuthMiddleware(jwtService))
+	api := e.Group("/api/v1", middlewares.AuthMiddleware(jwtService))
+	api.POST("/bookings", bookingHandler.Create)
 }
