@@ -1,9 +1,9 @@
 package booking
 
 type service struct {
-	repo *repository
+	repo Repository
 }
 
-func NewService(repo *repository) *service {
+func NewService(repo Repository) *service {
 	return &service{repo: repo}
 }
