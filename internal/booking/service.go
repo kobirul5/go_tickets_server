@@ -95,6 +95,13 @@ func (s *service) GetAll(page, limit int) (*dto.ListResponse, error) {
 	return &dto.ListResponse{Data: responses, Page: page, Limit: limit, Total: total}, nil
 }
 
+func (s *service) CancelByUserID(userID, bookingID uint) error {
+	if userID == 0 || bookingID == 0 {
+		return ErrInvalidBookingDetails
+	}
+	return s.bookingRepo.CancelByUserID(userID, bookingID)
+}
+
 func generateBookingCode() (string, error) {
 	randomBytes := make([]byte, 16)
 	if _, err := rand.Read(randomBytes); err != nil {

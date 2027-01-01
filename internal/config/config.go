@@ -19,8 +19,6 @@ func LoadEnv() *Config {
 		log.Fatalf("Error loading .env file: %v", err)
 	}
 
-
-
 	return &Config{
 		Port:      os.Getenv("PORT"),
 		Dsn:       os.Getenv("DSN"),

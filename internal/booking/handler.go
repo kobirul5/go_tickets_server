@@ -36,6 +36,11 @@ func bookingErrorResponse(c *echo.Context, err error) error {
 			Code:    http.StatusNotFound,
 			Message: "Booking not found",
 		})
+	case errors.Is(err, ErrBookingNotCancellable):
+		return c.JSON(http.StatusConflict, httpresponse.Error{
+			Code:    http.StatusConflict,
+			Message: "Booking cannot be cancelled",
+		})
 	case errors.Is(err, event.ErrEventNotFound):
 		return c.JSON(http.StatusNotFound, httpresponse.Error{
 			Code:    http.StatusNotFound,
@@ -137,6 +142,29 @@ func (h *handler) GetAll(c *echo.Context) error {
 		return bookingErrorResponse(c, err)
 	}
 	return c.JSON(http.StatusOK, response)
+}
+
+func (h *handler) Delete(c *echo.Context) error {
+	userID, ok := c.Get("user_id").(uint)
+	if !ok || userID == 0 {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+			Code:    http.StatusUnauthorized,
+			Message: "Authentication required",
+		})
+	}
+
+	bookingID, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
+	if err != nil || bookingID == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid booking ID",
+		})
+	}
+
+	if err := h.service.CancelByUserID(userID, uint(bookingID)); err != nil {
+		return bookingErrorResponse(c, err)
+	}
+	return c.NoContent(http.StatusNoContent)
 }
 
 func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error) {

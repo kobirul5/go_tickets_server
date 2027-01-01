@@ -22,4 +22,5 @@ func RegisterBookingRoutes(e *echo.Echo, db *gorm.DB, cfg *config.Config) {
 	api.GET("/bookings", bookingHandler.GetMyBookings)
 	api.GET("/bookings/all", bookingHandler.GetAll)
 	api.GET("/bookings/:id", bookingHandler.GetMyBookingByID)
+	api.DELETE("/bookings/:id", bookingHandler.Delete)
 }

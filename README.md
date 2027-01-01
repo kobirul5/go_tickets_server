@@ -354,6 +354,10 @@ The response includes the results and pagination metadata:
 
 Returns the requested booking if it belongs to the authenticated user. Send the JWT in the `Authorization: Bearer <token>` header. An invalid ID returns `400 Bad Request`; a booking that does not exist or belongs to another user returns `404 Not Found`.
 
+### `DELETE /api/v1/bookings/:id`
+
+Cancels the authenticated user's booking and makes its tickets available again. Send the JWT in the `Authorization: Bearer <token>` header. Success returns `204 No Content`; an invalid ID returns `400 Bad Request`, and a booking that does not exist or belongs to another user returns `404 Not Found`. Repeating the request for an already-cancelled booking also returns `204` without releasing tickets twice.
+
 ### Error format
 
 API errors use the following JSON shape:
