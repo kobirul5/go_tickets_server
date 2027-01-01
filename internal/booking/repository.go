@@ -16,6 +16,7 @@ var ErrInsufficientTickets = errors.New("not enough tickets available")
 type Repository interface {
 	Create(booking *Booking) error
 	GetByUserID(userID uint) ([]*Booking, error)
+	GetByUserIDAndID(userID, bookingID uint) (*Booking, error)
 	GetAll(offset, limit int) ([]*Booking, int64, error)
 	GetByID(bookingID uint) (*Booking, error)
 	Update(booking *Booking) error
@@ -63,6 +64,17 @@ func (r *repository) GetByUserID(userID uint) ([]*Booking, error) {
 		return nil, fmt.Errorf("list bookings for user %d: %w", userID, err)
 	}
 	return bookings, nil
+}
+
+func (r *repository) GetByUserIDAndID(userID, bookingID uint) (*Booking, error) {
+	var booking Booking
+	if err := r.db.Where("user_id = ?", userID).First(&booking, bookingID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrBookingNotFound
+		}
+		return nil, fmt.Errorf("get booking %d for user %d: %w", bookingID, userID, err)
+	}
+	return &booking, nil
 }
 
 func (r *repository) GetAll(offset, limit int) ([]*Booking, int64, error) {

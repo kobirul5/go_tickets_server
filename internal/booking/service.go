@@ -70,6 +70,18 @@ func (s *service) GetByUserID(userID uint) ([]*dto.Response, error) {
 	return responses, nil
 }
 
+func (s *service) GetByUserIDAndID(userID, bookingID uint) (*dto.Response, error) {
+	if userID == 0 || bookingID == 0 {
+		return nil, ErrInvalidBookingDetails
+	}
+
+	booking, err := s.bookingRepo.GetByUserIDAndID(userID, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	return booking.ToResponse(), nil
+}
+
 func generateBookingCode() (string, error) {
 	randomBytes := make([]byte, 16)
 	if _, err := rand.Read(randomBytes); err != nil {

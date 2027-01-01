@@ -20,4 +20,5 @@ func RegisterBookingRoutes(e *echo.Echo, db *gorm.DB, cfg *config.Config) {
 	api := e.Group("/api/v1", middlewares.AuthMiddleware(jwtService))
 	api.POST("/bookings", bookingHandler.Create)
 	api.GET("/bookings", bookingHandler.GetMyBookings)
+	api.GET("/bookings/:id", bookingHandler.GetMyBookingByID)
 }

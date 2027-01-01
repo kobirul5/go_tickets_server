@@ -6,6 +6,7 @@ import (
 	"gotickets/internal/event"
 	"gotickets/internal/httpresponse"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 )
@@ -29,6 +30,11 @@ func bookingErrorResponse(c *echo.Context, err error) error {
 		return c.JSON(http.StatusConflict, httpresponse.Error{
 			Code:    http.StatusConflict,
 			Message: "Not enough tickets available",
+		})
+	case errors.Is(err, ErrBookingNotFound):
+		return c.JSON(http.StatusNotFound, httpresponse.Error{
+			Code:    http.StatusNotFound,
+			Message: "Booking not found",
 		})
 	case errors.Is(err, event.ErrEventNotFound):
 		return c.JSON(http.StatusNotFound, httpresponse.Error{
@@ -89,5 +95,29 @@ func (h *handler) GetMyBookings(c *echo.Context) error {
 		return bookingErrorResponse(c, err)
 	}
 
+	return c.JSON(http.StatusOK, response)
+}
+
+func (h *handler) GetMyBookingByID(c *echo.Context) error {
+	userID, ok := c.Get("user_id").(uint)
+	if !ok || userID == 0 {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+			Code:    http.StatusUnauthorized,
+			Message: "Authentication required",
+		})
+	}
+
+	bookingID, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
+	if err != nil || bookingID == 0 {
+		return c.JSON(http.StatusBadRequest, httpresponse.Error{
+			Code:    http.StatusBadRequest,
+			Message: "Invalid booking ID",
+		})
+	}
+
+	response, err := h.service.GetByUserIDAndID(userID, uint(bookingID))
+	if err != nil {
+		return bookingErrorResponse(c, err)
+	}
 	return c.JSON(http.StatusOK, response)
 }

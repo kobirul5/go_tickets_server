@@ -333,6 +333,10 @@ Example response:
 ]
 ```
 
+### `GET /api/v1/bookings/:id`
+
+Returns the requested booking if it belongs to the authenticated user. Send the JWT in the `Authorization: Bearer <token>` header. An invalid ID returns `400 Bad Request`; a booking that does not exist or belongs to another user returns `404 Not Found`.
+
 ### Error format
 
 API errors use the following JSON shape:
