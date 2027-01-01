@@ -134,11 +134,11 @@ Create a `.env` file in the project root:
 
 ```dotenv
 PORT=8080
-JWT_SECRET_KEY=<output of openssl rand -hex 32>
+JWT_SECRET=<output of openssl rand -hex 32>
 DSN=host=localhost user=postgres password=your_password dbname=gotickets port=5432 sslmode=disable
 ```
 
-`PORT`, `DSN`, and `JWT_SECRET_KEY` are required. Generate the secret with `openssl rand -hex 32`; the application exits if it is missing or shorter than 32 bytes. Update `DSN` to match your PostgreSQL connection. Keep the JWT secret and database credentials private, and do not commit `.env`.
+`PORT`, `DSN`, and `JWT_SECRET` are required. Generate the secret with `openssl rand -hex 32`; update `DSN` to match your PostgreSQL connection. Keep the JWT secret and database credentials private, and do not commit `.env`.
 
 ### Start the server
 
@@ -331,6 +331,23 @@ Example response:
     "created_at": "2027-01-01 10:00:00 +0000 UTC"
   }
 ]
+```
+
+### `GET /api/v1/bookings/all`
+
+Lists bookings across all users. This endpoint requires a valid JWT, but does not require an admin account. It accepts optional `page` and `limit` query parameters, defaulting to page 1 and 10 records per page; `limit` cannot exceed 100. Any authenticated user can see all returned user IDs and booking codes.
+
+Example: `GET /api/v1/bookings/all?page=1&limit=10`
+
+The response includes the results and pagination metadata:
+
+```json
+{
+  "data": [],
+  "page": 1,
+  "limit": 10,
+  "total": 0
+}
 ```
 
 ### `GET /api/v1/bookings/:id`

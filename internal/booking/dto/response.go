@@ -10,3 +10,10 @@ type Response struct {
 	BookingCode string `json:"booking_code"`
 	CreatedAt   string `json:"created_at"`
 }
+
+type ListResponse struct {
+	Data  []*Response `json:"data"`
+	Page  int         `json:"page"`
+	Limit int         `json:"limit"`
+	Total int64       `json:"total"`
+}

@@ -121,3 +121,40 @@ func (h *handler) GetMyBookingByID(c *echo.Context) error {
 	}
 	return c.JSON(http.StatusOK, response)
 }
+
+func (h *handler) GetAll(c *echo.Context) error {
+	page, err := paginationQuery(c, "page", 1)
+	if err != nil {
+		return invalidPaginationResponse(c)
+	}
+	limit, err := paginationQuery(c, "limit", 10)
+	if err != nil || limit > 100 || page-1 > int(^uint(0)>>1)/limit {
+		return invalidPaginationResponse(c)
+	}
+
+	response, err := h.service.GetAll(page, limit)
+	if err != nil {
+		return bookingErrorResponse(c, err)
+	}
+	return c.JSON(http.StatusOK, response)
+}
+
+func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error) {
+	value := c.QueryParam(name)
+	if value == "" {
+		return defaultValue, nil
+	}
+
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed < 1 {
+		return 0, errors.New("pagination values must be positive integers")
+	}
+	return parsed, nil
+}
+
+func invalidPaginationResponse(c *echo.Context) error {
+	return c.JSON(http.StatusBadRequest, httpresponse.Error{
+		Code:    http.StatusBadRequest,
+		Message: "Page and limit must be positive integers; limit cannot exceed 100",
+	})
+}

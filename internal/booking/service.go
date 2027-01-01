@@ -82,6 +82,19 @@ func (s *service) GetByUserIDAndID(userID, bookingID uint) (*dto.Response, error
 	return booking.ToResponse(), nil
 }
 
+func (s *service) GetAll(page, limit int) (*dto.ListResponse, error) {
+	bookings, total, err := s.bookingRepo.GetAll((page-1)*limit, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	responses := make([]*dto.Response, 0, len(bookings))
+	for _, booking := range bookings {
+		responses = append(responses, booking.ToResponse())
+	}
+	return &dto.ListResponse{Data: responses, Page: page, Limit: limit, Total: total}, nil
+}
+
 func generateBookingCode() (string, error) {
 	randomBytes := make([]byte, 16)
 	if _, err := rand.Read(randomBytes); err != nil {
