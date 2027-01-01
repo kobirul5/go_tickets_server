@@ -297,6 +297,42 @@ On success, the API returns the updated event with `200 OK`. An invalid ID or re
 
 Soft-deletes the event with the requested ID. Success returns `204 No Content`. An invalid or zero ID returns `400 Bad Request`; an event that does not exist returns `404 Not Found`.
 
+### `POST /api/v1/bookings`
+
+Creates a booking for the authenticated user. Send the JWT in the `Authorization: Bearer <token>` header.
+
+Request body:
+
+```json
+{
+  "event_id": 1,
+  "quantity": 2
+}
+```
+
+Both fields are required, and `quantity` must be greater than zero. On success, the API returns the booking with `201 Created`. An unavailable event returns `404 Not Found`; insufficient tickets return `409 Conflict`.
+
+### `GET /api/v1/bookings`
+
+Returns bookings belonging to the authenticated user. Send the JWT in the `Authorization: Bearer <token>` header. The response is an array of booking objects; if the user has no bookings, it is an empty array.
+
+Example response:
+
+```json
+[
+  {
+    "id": 1,
+    "user_id": 1,
+    "event_id": 1,
+    "quantity": 2,
+    "total_price": 1000,
+    "status": "confirmed",
+    "booking_code": "GT-<booking-code>",
+    "created_at": "2027-01-01 10:00:00 +0000 UTC"
+  }
+]
+```
+
 ### Error format
 
 API errors use the following JSON shape:

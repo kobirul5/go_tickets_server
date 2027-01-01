@@ -74,3 +74,20 @@ func (h *handler) Create(c *echo.Context) error {
 
 	return c.JSON(http.StatusCreated, response)
 }
+
+func (h *handler) GetMyBookings(c *echo.Context) error {
+	userID, ok := c.Get("user_id").(uint)
+	if !ok || userID == 0 {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
+			Code:    http.StatusUnauthorized,
+			Message: "Authentication required",
+		})
+	}
+
+	response, err := h.service.GetByUserID(userID)
+	if err != nil {
+		return bookingErrorResponse(c, err)
+	}
+
+	return c.JSON(http.StatusOK, response)
+}

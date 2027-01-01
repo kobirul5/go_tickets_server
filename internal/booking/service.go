@@ -57,6 +57,19 @@ func (s *service) Create(userID uint, req dto.CreateRequest) (*dto.Response, err
 	return booking.ToResponse(), nil
 }
 
+func (s *service) GetByUserID(userID uint) ([]*dto.Response, error) {
+	bookings, err := s.bookingRepo.GetByUserID(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	responses := make([]*dto.Response, 0, len(bookings))
+	for _, booking := range bookings {
+		responses = append(responses, booking.ToResponse())
+	}
+	return responses, nil
+}
+
 func generateBookingCode() (string, error) {
 	randomBytes := make([]byte, 16)
 	if _, err := rand.Read(randomBytes); err != nil {
