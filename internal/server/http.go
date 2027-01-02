@@ -37,6 +37,11 @@ func StartServer(db *gorm.DB, cfg *config.Config) {
 	e.GET("/", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
 	})
+
+	e.GET("/health",  func(c *echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+	})
+
 	user.RegisterUserRoutes(e, db, cfg)
 	event.RegisterEventRoutes(e, db)
 	booking.RegisterBookingRoutes(e, db, cfg)
