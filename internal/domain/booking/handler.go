@@ -22,65 +22,35 @@ func NewHandler(service *service) *handler {
 func bookingErrorResponse(c *echo.Context, err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidBookingDetails), errors.Is(err, ErrInvalidEventPrice):
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: err.Error(),
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, err.Error(), nil)
 	case errors.Is(err, ErrInsufficientTickets):
-		return c.JSON(http.StatusConflict, httpresponse.Error{
-			Code:    http.StatusConflict,
-			Message: "Not enough tickets available",
-		})
+		return httpresponse.Error(c, http.StatusConflict, "Not enough tickets available", nil)
 	case errors.Is(err, ErrBookingTemporarilyUnavailable):
-		return c.JSON(http.StatusServiceUnavailable, httpresponse.Error{
-			Code:    http.StatusServiceUnavailable,
-			Message: "Booking is temporarily unavailable; please try again",
-		})
+		return httpresponse.Error(c, http.StatusServiceUnavailable, "Booking is temporarily unavailable; please try again", nil)
 	case errors.Is(err, ErrBookingNotFound):
-		return c.JSON(http.StatusNotFound, httpresponse.Error{
-			Code:    http.StatusNotFound,
-			Message: "Booking not found",
-		})
+		return httpresponse.Error(c, http.StatusNotFound, "Booking not found", nil)
 	case errors.Is(err, ErrBookingNotCancellable):
-		return c.JSON(http.StatusConflict, httpresponse.Error{
-			Code:    http.StatusConflict,
-			Message: "Booking cannot be cancelled",
-		})
+		return httpresponse.Error(c, http.StatusConflict, "Booking cannot be cancelled", nil)
 	case errors.Is(err, event.ErrEventNotFound):
-		return c.JSON(http.StatusNotFound, httpresponse.Error{
-			Code:    http.StatusNotFound,
-			Message: "Event not found",
-		})
+		return httpresponse.Error(c, http.StatusNotFound, "Event not found", nil)
 	default:
 		c.Logger().Error("booking request failed", "method", c.Request().Method, "path", c.Path(), "error", err)
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to process booking request",
-		})
+		return httpresponse.Error(c, http.StatusInternalServerError, "Unable to process booking request", nil)
 	}
 }
 
 func (h *handler) Create(c *echo.Context) error {
 	userID, ok := c.Get("user_id").(uint)
 	if !ok || userID == 0 {
-		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-			Code:    http.StatusUnauthorized,
-			Message: "Authentication required",
-		})
+		return httpresponse.Error(c, http.StatusUnauthorized, "Authentication required", nil)
 	}
 
 	var req dto.CreateRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid JSON request body", nil)
 	}
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Event ID and a positive ticket quantity are required",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Event ID and a positive ticket quantity are required", nil)
 	}
 
 	response, err := h.service.Create(c.Request().Context(), userID, req)
@@ -88,16 +58,13 @@ func (h *handler) Create(c *echo.Context) error {
 		return bookingErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusCreated, response)
+	return httpresponse.Success(c, http.StatusCreated, "Booking created successfully", response)
 }
 
 func (h *handler) GetMyBookings(c *echo.Context) error {
 	userID, ok := c.Get("user_id").(uint)
 	if !ok || userID == 0 {
-		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-			Code:    http.StatusUnauthorized,
-			Message: "Authentication required",
-		})
+		return httpresponse.Error(c, http.StatusUnauthorized, "Authentication required", nil)
 	}
 
 	response, err := h.service.GetByUserID(userID)
@@ -105,31 +72,25 @@ func (h *handler) GetMyBookings(c *echo.Context) error {
 		return bookingErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "Bookings retrieved successfully", response)
 }
 
 func (h *handler) GetMyBookingByID(c *echo.Context) error {
 	userID, ok := c.Get("user_id").(uint)
 	if !ok || userID == 0 {
-		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-			Code:    http.StatusUnauthorized,
-			Message: "Authentication required",
-		})
+		return httpresponse.Error(c, http.StatusUnauthorized, "Authentication required", nil)
 	}
 
 	bookingID, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
 	if err != nil || bookingID == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid booking ID",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid booking ID", nil)
 	}
 
 	response, err := h.service.GetByUserIDAndID(userID, uint(bookingID))
 	if err != nil {
 		return bookingErrorResponse(c, err)
 	}
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "Booking retrieved successfully", response)
 }
 
 func (h *handler) GetAll(c *echo.Context) error {
@@ -146,30 +107,25 @@ func (h *handler) GetAll(c *echo.Context) error {
 	if err != nil {
 		return bookingErrorResponse(c, err)
 	}
-	return c.JSON(http.StatusOK, response)
+	pageData := httpresponse.NewPageData(response.Data, response.Page, response.Limit, response.Total)
+	return httpresponse.Success(c, http.StatusOK, "Bookings retrieved successfully", pageData)
 }
 
 func (h *handler) Delete(c *echo.Context) error {
 	userID, ok := c.Get("user_id").(uint)
 	if !ok || userID == 0 {
-		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-			Code:    http.StatusUnauthorized,
-			Message: "Authentication required",
-		})
+		return httpresponse.Error(c, http.StatusUnauthorized, "Authentication required", nil)
 	}
 
 	bookingID, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
 	if err != nil || bookingID == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid booking ID",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid booking ID", nil)
 	}
 
 	if err := h.service.CancelByUserID(userID, uint(bookingID)); err != nil {
 		return bookingErrorResponse(c, err)
 	}
-	return c.NoContent(http.StatusNoContent)
+	return httpresponse.Success(c, http.StatusNoContent, "Booking cancelled successfully", nil)
 }
 
 func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error) {
@@ -186,8 +142,5 @@ func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error
 }
 
 func invalidPaginationResponse(c *echo.Context) error {
-	return c.JSON(http.StatusBadRequest, httpresponse.Error{
-		Code:    http.StatusBadRequest,
-		Message: "Page and limit must be positive integers; limit cannot exceed 100",
-	})
+	return httpresponse.Error(c, http.StatusBadRequest, "Page and limit must be positive integers; limit cannot exceed 100", nil)
 }

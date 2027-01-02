@@ -25,181 +25,112 @@ func (h *handler) CreateUser(c *echo.Context) error {
 
 	var req dto.CreateUserRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid JSON request body", nil)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Name, email, phone, and password are required with valid formats",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Name, email, phone, and password are required with valid formats", nil)
 	}
 
 	response, err := h.service.CreateUser(req)
 	if err != nil {
 		if errors.Is(err, ErrEmailAlreadyExists) {
-			return c.JSON(http.StatusConflict, httpresponse.Error{
-				Code:    http.StatusConflict,
-				Message: "Email is already registered",
-			})
+			return httpresponse.Error(c, http.StatusConflict, "Email is already registered", nil)
 		}
 		if errors.Is(err, ErrPhoneAlreadyExists) {
-			return c.JSON(http.StatusConflict, httpresponse.Error{
-				Code:    http.StatusConflict,
-				Message: "Phone number is already registered",
-			})
+			return httpresponse.Error(c, http.StatusConflict, "Phone number is already registered", nil)
 		}
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to create user",
-		})
+		return httpresponse.Error(c, http.StatusInternalServerError, "Unable to create user", nil)
 	}
 
-	return c.JSON(http.StatusCreated, response)
+	return httpresponse.Success(c, http.StatusCreated, "User created successfully", response)
 
 }
 
 func (h *handler) Login(c *echo.Context) error {
 	var req dto.LoginRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid JSON request body", nil)
 	}
 
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Email and password are required with valid formats",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Email and password are required with valid formats", nil)
 	}
 
 	response, err := h.service.Login(req)
 	if err != nil {
 		if errors.Is(err, ErrInvalidCredentials) {
-			return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-				Code:    http.StatusUnauthorized,
-				Message: "Invalid email or password",
-			})
+			return httpresponse.Error(c, http.StatusUnauthorized, "Invalid email or password", nil)
 		}
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to login",
-		})
+		return httpresponse.Error(c, http.StatusInternalServerError, "Unable to login", nil)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "Login successful", response)
 }
 
 func (h *handler) GetUser(c *echo.Context) error {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid user ID",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid user ID", nil)
 	}
 
 	response, err := h.service.GetUser(uint(id))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return c.JSON(http.StatusNotFound, httpresponse.Error{
-				Code:    http.StatusNotFound,
-				Message: "User not found",
-			})
+			return httpresponse.Error(c, http.StatusNotFound, "User not found", nil)
 		}
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to retrieve user",
-		})
+		return httpresponse.Error(c, http.StatusInternalServerError, "Unable to retrieve user", nil)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "User retrieved successfully", response)
 }
 
 func (h *handler) GetMe(c *echo.Context) error {
 	id, ok := c.Get("user_id").(uint)
 	if !ok || id == 0 {
-		return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-			Code:    http.StatusUnauthorized,
-			Message: "Invalid authentication context",
-		})
+		return httpresponse.Error(c, http.StatusUnauthorized, "Invalid authentication context", nil)
 	}
 
 	response, err := h.service.GetUser(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return c.JSON(http.StatusNotFound, httpresponse.Error{
-				Code:    http.StatusNotFound,
-				Message: "User not found",
-			})
+			return httpresponse.Error(c, http.StatusNotFound, "User not found", nil)
 		}
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-			Code:    http.StatusInternalServerError,
-			Message: "Unable to retrieve user",
-		})
+		return httpresponse.Error(c, http.StatusInternalServerError, "Unable to retrieve user", nil)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "User profile retrieved successfully", response)
 }
 
 func (h *handler) UpdateUser(c *echo.Context) error {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid user ID",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid user ID", nil)
 	}
 
 	var req dto.UpdateUserRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Invalid JSON request body",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Invalid JSON request body", nil)
 	}
 	if err := c.Validate(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "Name, email, phone, and current password are required with valid formats",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "Name, email, phone, and current password are required with valid formats", nil)
 	}
 
 	response, err := h.service.UpdateUser(uint(id), req)
 	if err != nil {
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
-			return c.JSON(http.StatusNotFound, httpresponse.Error{
-				Code:    http.StatusNotFound,
-				Message: "User not found",
-			})
+			return httpresponse.Error(c, http.StatusNotFound, "User not found", nil)
 		case errors.Is(err, ErrInvalidCurrentPassword):
-			return c.JSON(http.StatusUnauthorized, httpresponse.Error{
-				Code:    http.StatusUnauthorized,
-				Message: "Current password is incorrect",
-			})
+			return httpresponse.Error(c, http.StatusUnauthorized, "Current password is incorrect", nil)
 		case errors.Is(err, ErrEmailAlreadyExists):
-			return c.JSON(http.StatusConflict, httpresponse.Error{
-				Code:    http.StatusConflict,
-				Message: "Email is already registered",
-			})
+			return httpresponse.Error(c, http.StatusConflict, "Email is already registered", nil)
 		case errors.Is(err, ErrPhoneAlreadyExists):
-			return c.JSON(http.StatusConflict, httpresponse.Error{
-				Code:    http.StatusConflict,
-				Message: "Phone number is already registered",
-			})
+			return httpresponse.Error(c, http.StatusConflict, "Phone number is already registered", nil)
 		default:
-			return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-				Code:    http.StatusInternalServerError,
-				Message: "Unable to update user",
-			})
+			return httpresponse.Error(c, http.StatusInternalServerError, "Unable to update user", nil)
 		}
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "User updated successfully", response)
 }

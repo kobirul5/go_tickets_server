@@ -20,23 +20,14 @@ func NewHandler(service *service) *handler {
 
 func eventErrorResponse(c *echo.Context, err error) error {
 	if errors.Is(err, ErrEventNotFound) {
-		return c.JSON(http.StatusNotFound, httpresponse.Error{
-			Code:    http.StatusNotFound,
-			Message: "Event not found",
-		})
+		return httpresponse.Error(c, http.StatusNotFound, "Event not found", nil)
 	}
 	if errors.Is(err, ErrNoUpdateFields) {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error{
-			Code:    http.StatusBadRequest,
-			Message: "At least one event field must be provided",
-		})
+		return httpresponse.Error(c, http.StatusBadRequest, "At least one event field must be provided", nil)
 	}
 
 	c.Logger().Error("event request failed", "method", c.Request().Method, "path", c.Path(), "error", err)
-	return c.JSON(http.StatusInternalServerError, httpresponse.Error{
-		Code:    http.StatusInternalServerError,
-		Message: "Something went wrong",
-	})
+	return httpresponse.Error(c, http.StatusInternalServerError, "Something went wrong", nil)
 }
 
 func eventIDParam(c *echo.Context) (uint, bool) {
@@ -48,18 +39,11 @@ func eventIDParam(c *echo.Context) (uint, bool) {
 }
 
 func invalidEventIDResponse(c *echo.Context) error {
-	return c.JSON(http.StatusBadRequest, httpresponse.Error{
-		Code:    http.StatusBadRequest,
-		Message: "Invalid event ID",
-	})
+	return httpresponse.Error(c, http.StatusBadRequest, "Invalid event ID", nil)
 }
 
 func invalidEventRequestResponse(c *echo.Context, message string, err error) error {
-	return c.JSON(http.StatusBadRequest, httpresponse.Error{
-		Code:    http.StatusBadRequest,
-		Message: message,
-		Details: err.Error(),
-	})
+	return httpresponse.Error(c, http.StatusBadRequest, message, nil)
 }
 
 func (h *handler) Create(c *echo.Context) error {
@@ -77,7 +61,7 @@ func (h *handler) Create(c *echo.Context) error {
 		return eventErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusCreated, response)
+	return httpresponse.Success(c, http.StatusCreated, "Event created successfully", response)
 }
 
 func (h *handler) GetAll(c *echo.Context) error {
@@ -98,7 +82,8 @@ func (h *handler) GetAll(c *echo.Context) error {
 		return eventErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	pageData := httpresponse.NewPageData(response.Data, response.Page, response.Limit, response.Total)
+	return httpresponse.Success(c, http.StatusOK, "Events retrieved successfully", pageData)
 }
 
 func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error) {
@@ -115,10 +100,7 @@ func paginationQuery(c *echo.Context, name string, defaultValue int) (int, error
 }
 
 func invalidPaginationResponse(c *echo.Context) error {
-	return c.JSON(http.StatusBadRequest, httpresponse.Error{
-		Code:    http.StatusBadRequest,
-		Message: "Page and limit must be positive integers; limit cannot exceed 100",
-	})
+	return httpresponse.Error(c, http.StatusBadRequest, "Page and limit must be positive integers; limit cannot exceed 100", nil)
 }
 
 func (h *handler) GetByID(c *echo.Context) error {
@@ -132,7 +114,7 @@ func (h *handler) GetByID(c *echo.Context) error {
 		return eventErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "Event retrieved successfully", response)
 }
 
 func (h *handler) Update(c *echo.Context) error {
@@ -155,7 +137,7 @@ func (h *handler) Update(c *echo.Context) error {
 		return eventErrorResponse(c, err)
 	}
 
-	return c.JSON(http.StatusOK, response)
+	return httpresponse.Success(c, http.StatusOK, "Event updated successfully", response)
 }
 
 func (h *handler) Delete(c *echo.Context) error {
@@ -168,5 +150,5 @@ func (h *handler) Delete(c *echo.Context) error {
 		return eventErrorResponse(c, err)
 	}
 
-	return c.NoContent(http.StatusNoContent)
+	return httpresponse.Success(c, http.StatusNoContent, "Event deleted successfully", nil)
 }

@@ -6,6 +6,7 @@ import (
 	"gotickets/internal/domain/booking"
 	"gotickets/internal/domain/event"
 	"gotickets/internal/domain/user"
+	"gotickets/internal/httpresponse"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
@@ -30,16 +31,17 @@ func StartServer(db *gorm.DB, cfg *config.Config) {
 
 	db.AutoMigrate(&user.User{}, &event.Event{}, &booking.Booking{})
 	e := echo.New()
+	e.HTTPErrorHandler = httpresponse.EchoHTTPErrorHandler
 	e.Validator = &CustomValidator{validator: validator.New()}
 	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
 
 	e.GET("/", func(c *echo.Context) error {
-		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
+		return httpresponse.Success(c, http.StatusOK, "Welcome", map[string]string{"message": "Hello, World!"})
 	})
 
 	e.GET("/health", func(c *echo.Context) error {
-		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+		return httpresponse.Success(c, http.StatusOK, "Service is healthy", map[string]string{"status": "ok"})
 	})
 
 	user.RegisterUserRoutes(e, db, cfg)
