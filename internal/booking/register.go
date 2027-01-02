@@ -3,7 +3,6 @@ package booking
 import (
 	"gotickets/internal/auth"
 	"gotickets/internal/config"
-	"gotickets/internal/event"
 	"gotickets/internal/middlewares"
 
 	"github.com/labstack/echo/v5"
@@ -12,8 +11,7 @@ import (
 
 func RegisterBookingRoutes(e *echo.Echo, db *gorm.DB, cfg *config.Config) {
 	bookingRepository := NewRepository(db)
-	eventRepository := event.NewRepository(db)
-	bookingService := NewService(bookingRepository, eventRepository)
+	bookingService := NewService(bookingRepository)
 	bookingHandler := NewHandler(bookingService)
 	jwtService := auth.NewJWTService(cfg.JWTSecret)
 

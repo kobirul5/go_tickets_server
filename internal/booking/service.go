@@ -1,13 +1,10 @@
 package booking
 
 import (
-	"crypto/rand"
-	"encoding/hex"
+	"context"
 	"errors"
-	"fmt"
 
 	"gotickets/internal/booking/dto"
-	"gotickets/internal/event"
 )
 
 var (
@@ -17,40 +14,19 @@ var (
 
 type service struct {
 	bookingRepo Repository
-	eventRepo   event.Repository
 }
 
-func NewService(bookingRepo Repository, eventRepo event.Repository) *service {
-	return &service{bookingRepo: bookingRepo, eventRepo: eventRepo}
+func NewService(bookingRepo Repository) *service {
+	return &service{bookingRepo: bookingRepo}
 }
 
-func (s *service) Create(userID uint, req dto.CreateRequest) (*dto.Response, error) {
+func (s *service) Create(ctx context.Context, userID uint, req dto.CreateRequest) (*dto.Response, error) {
 	if userID == 0 || req.EventID == 0 || req.Quantity <= 0 {
 		return nil, ErrInvalidBookingDetails
 	}
 
-	eventRecord, err := s.eventRepo.GetByID(req.EventID)
+	booking, err := s.bookingRepo.CreateWithTicketUpdate(ctx, userID, req.EventID, req.Quantity)
 	if err != nil {
-		return nil, err
-	}
-	if eventRecord.Price < 0 || eventRecord.Price > int(^uint(0)>>1)/req.Quantity {
-		return nil, ErrInvalidEventPrice
-	}
-
-	bookingCode, err := generateBookingCode()
-	if err != nil {
-		return nil, fmt.Errorf("generate booking code: %w", err)
-	}
-
-	booking := &Booking{
-		UserID:      userID,
-		EventID:     req.EventID,
-		Quantity:    req.Quantity,
-		TotalPrice:  eventRecord.Price * req.Quantity,
-		Status:      BookingConfirmed,
-		BookingCode: bookingCode,
-	}
-	if err := s.bookingRepo.Create(booking); err != nil {
 		return nil, err
 	}
 
@@ -100,12 +76,4 @@ func (s *service) CancelByUserID(userID, bookingID uint) error {
 		return ErrInvalidBookingDetails
 	}
 	return s.bookingRepo.CancelByUserID(userID, bookingID)
-}
-
-func generateBookingCode() (string, error) {
-	randomBytes := make([]byte, 16)
-	if _, err := rand.Read(randomBytes); err != nil {
-		return "", err
-	}
-	return "GT-" + hex.EncodeToString(randomBytes), nil
 }

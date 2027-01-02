@@ -31,6 +31,11 @@ func bookingErrorResponse(c *echo.Context, err error) error {
 			Code:    http.StatusConflict,
 			Message: "Not enough tickets available",
 		})
+	case errors.Is(err, ErrBookingTemporarilyUnavailable):
+		return c.JSON(http.StatusServiceUnavailable, httpresponse.Error{
+			Code:    http.StatusServiceUnavailable,
+			Message: "Booking is temporarily unavailable; please try again",
+		})
 	case errors.Is(err, ErrBookingNotFound):
 		return c.JSON(http.StatusNotFound, httpresponse.Error{
 			Code:    http.StatusNotFound,
@@ -78,7 +83,7 @@ func (h *handler) Create(c *echo.Context) error {
 		})
 	}
 
-	response, err := h.service.Create(userID, req)
+	response, err := h.service.Create(c.Request().Context(), userID, req)
 	if err != nil {
 		return bookingErrorResponse(c, err)
 	}

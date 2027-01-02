@@ -1,11 +1,16 @@
 package booking
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"gotickets/internal/event"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -13,9 +18,12 @@ import (
 var ErrBookingNotFound = errors.New("booking not found")
 var ErrBookingNotCancellable = errors.New("booking cannot be cancelled")
 var ErrInsufficientTickets = errors.New("not enough tickets available")
+var ErrBookingTemporarilyUnavailable = errors.New("booking temporarily unavailable")
+
+const maxBookingRetries = 2
 
 type Repository interface {
-	Create(booking *Booking) error
+	CreateWithTicketUpdate(ctx context.Context, userID, eventID uint, quantity int) (*Booking, error)
 	GetByUserID(userID uint) ([]*Booking, error)
 	GetByUserIDAndID(userID, bookingID uint) (*Booking, error)
 	GetAll(offset, limit int) ([]*Booking, int64, error)
@@ -33,31 +41,101 @@ func NewRepository(db *gorm.DB) Repository {
 	return &repository{db: db}
 }
 
-func (r *repository) Create(booking *Booking) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *repository) CreateWithTicketUpdate(ctx context.Context, userID, eventID uint, quantity int) (*Booking, error) {
+	if userID == 0 || eventID == 0 || quantity <= 0 {
+		return nil, ErrInvalidBookingDetails
+	}
+
+	bookingCode, err := generateBookingCode()
+	if err != nil {
+		return nil, fmt.Errorf("generate booking code: %w", err)
+	}
+
+	for attempt := 0; ; attempt++ {
+		booking, err := r.createOnce(ctx, userID, eventID, quantity, bookingCode)
+		if err == nil {
+			return booking, nil
+		}
+		if isRetryableBookingError(err) && attempt < maxBookingRetries {
+			timer := time.NewTimer(time.Duration(attempt+1) * 20 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, ctx.Err()
+			case <-timer.C:
+			}
+			continue
+		}
+		if isBookingLockTimeout(err) || isRetryableBookingError(err) {
+			return nil, ErrBookingTemporarilyUnavailable
+		}
+		return nil, err
+	}
+}
+
+func (r *repository) createOnce(ctx context.Context, userID, eventID uint, quantity int, bookingCode string) (*Booking, error) {
+	var booking Booking
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SET LOCAL lock_timeout = '3s'").Error; err != nil {
+			return fmt.Errorf("set booking lock timeout: %w", err)
+		}
+
 		var eventRecord event.Event
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&eventRecord, booking.EventID).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&eventRecord, eventID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return event.ErrEventNotFound
 			}
-			return fmt.Errorf("get event %d for booking: %w", booking.EventID, err)
+			return fmt.Errorf("get event %d for booking: %w", eventID, err)
+		}
+		if eventRecord.Price < 0 || eventRecord.Price > int(^uint(0)>>1)/quantity {
+			return ErrInvalidEventPrice
 		}
 
-		if eventRecord.AvailableTickets < booking.Quantity {
+		if eventRecord.AvailableTickets < quantity {
 			return ErrInsufficientTickets
+		}
+		booking = Booking{
+			UserID:      userID,
+			EventID:     eventID,
+			Quantity:    quantity,
+			TotalPrice:  eventRecord.Price * quantity,
+			Status:      BookingConfirmed,
+			BookingCode: bookingCode,
 		}
 		if err := tx.Model(&eventRecord).UpdateColumn(
 			"available_tickets",
-			gorm.Expr("available_tickets - ?", booking.Quantity),
+			gorm.Expr("available_tickets - ?", quantity),
 		).Error; err != nil {
-			return fmt.Errorf("reserve tickets for event %d: %w", booking.EventID, err)
+			return fmt.Errorf("reserve tickets for event %d: %w", eventID, err)
 		}
 
-		if err := tx.Create(booking).Error; err != nil {
+		if err := tx.Create(&booking).Error; err != nil {
 			return fmt.Errorf("create booking: %w", err)
 		}
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &booking, nil
+}
+
+func generateBookingCode() (string, error) {
+	randomBytes := make([]byte, 16)
+	if _, err := rand.Read(randomBytes); err != nil {
+		return "", err
+	}
+	return "GT-" + hex.EncodeToString(randomBytes), nil
+}
+
+func isRetryableBookingError(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && (pgErr.Code == "40P01" || pgErr.Code == "40001")
+}
+
+func isBookingLockTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "55P03"
 }
 
 func (r *repository) GetByUserID(userID uint) ([]*Booking, error) {
