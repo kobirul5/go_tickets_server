@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"gotickets/internal/auth"
-	"gotickets/internal/user/dto"
+	"gotickets/internal/domain/user/dto"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"

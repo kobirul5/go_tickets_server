@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"gotickets/internal/event"
+	"gotickets/internal/domain/event"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"

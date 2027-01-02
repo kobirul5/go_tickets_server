@@ -2,10 +2,10 @@ package server
 
 import (
 	"fmt"
-	"gotickets/internal/booking"
 	"gotickets/internal/config"
-	"gotickets/internal/event"
-	"gotickets/internal/user"
+	"gotickets/internal/domain/booking"
+	"gotickets/internal/domain/event"
+	"gotickets/internal/domain/user"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
@@ -38,7 +38,7 @@ func StartServer(db *gorm.DB, cfg *config.Config) {
 		return c.JSON(http.StatusOK, map[string]string{"message": "Hello, World!"})
 	})
 
-	e.GET("/health",  func(c *echo.Context) error {
+	e.GET("/health", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"gotickets/internal/booking/dto"
+	"gotickets/internal/domain/booking/dto"
 )
 
 var (

@@ -2,7 +2,7 @@ package event
 
 import (
 	"errors"
-	"gotickets/internal/event/dto"
+	"gotickets/internal/domain/event/dto"
 )
 
 var ErrNoUpdateFields = errors.New("no event fields provided for update")
